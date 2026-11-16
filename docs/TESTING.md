@@ -46,6 +46,7 @@ Test regresi yang tidak pernah merah tidak membuktikan apa pun. Untuk setiap per
 | `aturan_lampiran_test.dart` | 2026-11-12: parsing aturan lampiran + fallback, batas `wajib(N)`/`lampiranTerpenuhi`, Dinas (tipe Dinas/subTipe kosong, `LeaveType.dinas`, `dinasRange` + month clamp), kolom foto form Cuti/Izin per aturan |
 | `subordinate_approval_test.dart` | F6: body PATCH setujui/tolak (`alasanTolak`), parsing lembur bawahan, dialog tolak dengan alasan opsional |
 | `notification_settings_test.dart` | F7: `NotificationDelivery.decide` (sakelar + mode bunyi), preferensi tersimpan, `unreadCount` |
+| `subscription_gate_test.dart` | Sprint 4 Fase 1: parsing 403 ber-`code` (kontak/status/end), 403 biasa tak tersentuh, handler global dedup (satu navigasi), READ_ONLY tanpa navigasi + notice dedup, tulis tidak dikirim saat read_only (allowlist fcm/tandai-dibaca/auto-checkout lolos), profil -> flag, layar terkunci (kontak ada/kosong/suspended), banner, penjelasan aksi nonaktif |
 | `admin_contact_and_copy_test.dart` | F8: normalisasi nomor WA, peringatan ganti rekening |
 | `widget_test.dart` |
 

@@ -6,8 +6,10 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../config/api_config.dart';
+import '../models/subscription_info.dart';
 import 'session_expiry.dart';
 import 'session_service.dart';
+import 'subscription_gate.dart';
 
 /// Dilempar saat sebuah request gagal — baik karena error jaringan maupun
 /// karena backend mengembalikan `success: false` / status non-2xx.
@@ -16,9 +18,31 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  ApiException(this.message, {this.statusCode});
+  /// Field `code` pada 403 gerbang langganan/akun (lihat [SubscriptionCodes]).
+  /// Null untuk error biasa — termasuk 403 "tidak berwenang atas data ini".
+  final String? code;
+
+  /// Kontak agent dari body 403 gerbang (bisa kosong).
+  final SubscriptionKontak? kontak;
+  final String? subscriptionStatus;
+  final String? subscriptionEnd;
+
+  ApiException(this.message,
+      {this.statusCode,
+      this.code,
+      this.kontak,
+      this.subscriptionStatus,
+      this.subscriptionEnd});
 
   bool get isUnauthorized => statusCode == 401;
+
+  /// 403 gerbang langganan/akun (read_only, locked, archived, suspended).
+  bool get isSubscriptionGate => SubscriptionCodes.isGateCode(code);
+
+  /// Gerbang yang mengunci seluruh app (bukan sekadar mode baca).
+  bool get isSubscriptionBlocking => SubscriptionCodes.isBlocking(code);
+
+  bool get isSubscriptionReadOnly => code == SubscriptionCodes.readOnly;
 
   @override
   String toString() => message;
@@ -102,7 +126,8 @@ class ApiClient {
           () async => http.post(_uri(path),
               headers: await _headers(auth: auth),
               body: jsonEncode(body ?? {})),
-          auth: auth && logoutOn401);
+          auth: auth && logoutOn401,
+          writePath: auth ? path : null);
 
   Future<ApiResponse> put(String path,
           {Object? body, bool auth = true, bool logoutOn401 = true}) =>
@@ -110,7 +135,8 @@ class ApiClient {
           () async => http.put(_uri(path),
               headers: await _headers(auth: auth),
               body: jsonEncode(body ?? {})),
-          auth: auth && logoutOn401);
+          auth: auth && logoutOn401,
+          writePath: auth ? path : null);
 
   Future<ApiResponse> patch(String path,
           {Object? body, bool auth = true, bool logoutOn401 = true}) =>
@@ -118,7 +144,8 @@ class ApiClient {
           () async => http.patch(_uri(path),
               headers: await _headers(auth: auth),
               body: jsonEncode(body ?? {})),
-          auth: auth && logoutOn401);
+          auth: auth && logoutOn401,
+          writePath: auth ? path : null);
 
   Future<ApiResponse> delete(String path,
           {Object? body, bool auth = true, bool logoutOn401 = true}) =>
@@ -126,7 +153,8 @@ class ApiClient {
           () async => http.delete(_uri(path),
               headers: await _headers(auth: auth),
               body: jsonEncode(body ?? {})),
-          auth: auth && logoutOn401);
+          auth: auth && logoutOn401,
+          writePath: auth ? path : null);
 
   /// GET untuk respons biner (mis. PDF slip gaji). Non-2xx dipetakan ke
   /// [ApiException] dengan pesan dari server, sama seperti request JSON.
@@ -153,8 +181,7 @@ class ApiClient {
       decoded = null;
     }
     if (auth && res.statusCode == 401) _notifyUnauthorized();
-    throw ApiException(_errorMessage(decoded, res.statusCode),
-        statusCode: res.statusCode);
+    throw _failure(decoded, res.statusCode);
   }
 
   /// Menjalankan request dan menerjemahkan error jaringan menjadi
@@ -181,13 +208,22 @@ class ApiClient {
   ///
   /// 401 pada request ber-auth = JWT kedaluwarsa/dicabut -> logout terpadu.
   /// 403 SENGAJA tidak ikut (backend memakainya untuk "tidak berwenang atas
-  /// data ini", sesi tetap valid). Fire-and-forget; dedup ada di handler.
+  /// data ini", sesi tetap valid). Satu-satunya 403 yang ditangani global
+  /// adalah yang membawa `code` gerbang langganan/akun -> [SubscriptionGate]
+  /// (lihat [_failure]). Fire-and-forget; dedup ada di handler.
   void _notifyUnauthorized() {
     unawaited(SessionExpiry.handleUnauthorized());
   }
 
   Future<ApiResponse> _send(Future<http.Response> Function() request,
-      {required bool auth}) async {
+      {required bool auth, String? writePath}) async {
+    // Mode baca saja (langganan read_only): jangan memanggil endpoint tulis
+    // sama sekali — server pasti menolaknya (403). Hanya request ber-auth;
+    // login/OTP (auth:false) selalu diserahkan ke server.
+    // ([writePath] sudah null untuk request auth:false.)
+    if (writePath != null && SubscriptionGate.blocksWrite(writePath)) {
+      throw SubscriptionGate.readOnlyException();
+    }
     final res = await _execute(request);
 
     dynamic decoded;
@@ -214,10 +250,36 @@ class ApiClient {
     }
 
     if (auth && res.statusCode == 401) _notifyUnauthorized();
-    throw ApiException(
-      _errorMessage(decoded, res.statusCode),
-      statusCode: res.statusCode,
+    throw _failure(decoded, res.statusCode);
+  }
+
+  /// Membangun [ApiException] dari respons gagal. 403 ber-`code` gerbang
+  /// langganan/akun ikut diserahkan ke [SubscriptionGate] (global, dedup) —
+  /// 403 tanpa `code` tetap "tidak berwenang" biasa dan TIDAK disentuh.
+  ApiException _failure(dynamic decoded, int statusCode) {
+    String? code;
+    SubscriptionKontak? kontak;
+    String? status;
+    String? end;
+    if (statusCode == 403 && decoded is Map) {
+      final c = decoded['code'];
+      if (c is String && SubscriptionCodes.isGateCode(c)) {
+        code = c;
+        kontak = SubscriptionKontak.fromJson(decoded['kontak']);
+        status = decoded['subscriptionStatus']?.toString();
+        end = decoded['subscriptionEnd']?.toString();
+      }
+    }
+    final e = ApiException(
+      _errorMessage(decoded, statusCode),
+      statusCode: statusCode,
+      code: code,
+      kontak: kontak,
+      subscriptionStatus: status,
+      subscriptionEnd: end,
     );
+    if (e.isSubscriptionGate) SubscriptionGate.handle(e);
+    return e;
   }
 
   String _errorMessage(dynamic decoded, int statusCode) {

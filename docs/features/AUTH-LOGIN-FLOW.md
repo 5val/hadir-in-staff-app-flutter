@@ -102,11 +102,20 @@ Lima titik keluar (empat hidup, satu kode mati), **hasilnya tidak sama**:
 
 ## 10. Token kedaluwarsa
 
-`ApiException.isUnauthorized` (401) ada tetapi **tidak ada handler global** yang memaksa keluar saat 401; setiap layar menampilkan pesan error-nya sendiri. Dalam praktik token disegarkan tiap start dingin (buka kunci = `login-passcode`), sehingga masalah baru muncul bila app dibiarkan hidup > 30 hari tanpa start dingin (**perlu dicek**).
+(Catatan: bagian ini basi — handler 401 global `SessionExpiry` sudah ada sejak Sprint 3; lihat `services/session_expiry.dart`.) Dulu `ApiException.isUnauthorized` (401) tidak punya handler global; setiap layar menampilkan pesan error-nya sendiri. Dalam praktik token disegarkan tiap start dingin (buka kunci = `login-passcode`), sehingga masalah baru muncul bila app dibiarkan hidup > 30 hari tanpa start dingin (**perlu dicek**).
+
+## 10b. Gerbang langganan & akun ditangguhkan (Sprint 4 Fase 1, 2026-11-16)
+
+Backend kini menggerbang `/api/mobile/*` berdasarkan status langganan office: `active` | `read_only` (H+1..H+3) | `locked` (H+4..H+33) | `archived` (>= H+34). Kontrak: backend `docs/api-contracts/sprint3.md` entri 2026-11-16. 403 gerbang membawa `code` (`SUBSCRIPTION_READ_ONLY|LOCKED|ARCHIVED`, `STAFF_SUSPENDED`), `subscriptionStatus`, `subscriptionEnd`, `kontak` (AGENT pemegang klien: `nama?/wa?/email?`).
+
+- `ApiException` membawa `code`/`kontak`/`subscriptionEnd`; `ApiClient._failure` menyerahkan 403 ber-`code` ke `services/subscription_gate.dart` (`SubscriptionGate`, pola `SessionExpiry`). **403 tanpa `code` tetap "tidak berwenang" biasa.**
+- LOCKED/ARCHIVED/SUSPENDED: navigasi satu kali (dedup) ke `screens/subscription_blocked_screen.dart` — teks "Langganan perusahaan Anda telah berakhir. Hubungi admin perusahaan Anda." (suspended: "Akun Anda ditangguhkan."), tombol WhatsApp (`wa.me`) dan email bila kontak agent ada, kalau kosong teks "Hubungi admin perusahaan Anda."; **Coba lagi** (cek ulang profil, masuk bila sudah tidak terkunci; tanpa sesi = ke login) dan **Keluar** (`clearSession` bersih). Berlaku juga untuk login/OTP yang ditolak (`auth:false`). Sesi/token tidak dihapus oleh handler.
+- READ_ONLY: boleh login & baca (slip dll.). `GET /profile` -> `office.subscriptionStatus` mengisi `SubscriptionGate.readOnly` (tiap `fetchMyProfile`, juga saat app resume). Saat true: `ApiClient` TIDAK mengirim request tulis ber-auth (melempar `ApiException` code READ_ONLY); allowlist yang tetap jalan = `fcm-token`, tandai-dibaca notifikasi/log, dan `attendance/auto-checkout` (menutup sesi menggantung). UI: banner di Home & Cuti/Izin, FAB + kartu check-in/out/istirahat + tombol pengajuan nonaktif dengan penjelasan snackbar. Jika 403 READ_ONLY tetap datang dari server (profil basi): flag menyala + satu snackbar (dedup 5 dtk).
+- Titik tulis lain (slip konfirmasi/tolak, rekening, dokumen, ganti HP/passcode, persetujuan atasan) tidak punya tombol nonaktif khusus; diblok `ApiClient` dengan pesan mode baca saja.
 
 ## 11. Known issues
 
 - `_showMockWaNotification` / `_waNotif*` bernama menyesatkan (bagian 3).
 - Mode `LoginDestination.leaveRequest` (re-verifikasi passcode di dalam `LoginScreen`) hanya terjangkau dari `LandingScreen` yang yatim → kode mati.
-- Tidak ada handler 401 global (bagian 10).
+- ~~Tidak ada handler 401 global~~ — sudah ada (`SessionExpiry`, Sprint 3); gerbang langganan 403 ditangani `SubscriptionGate` (bagian 10b).
 - Enumerasi nomor lewat 404 di tiga endpoint (catatan backend).

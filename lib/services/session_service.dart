@@ -4,6 +4,7 @@ import 'fcm_service.dart';
 import 'push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
+import 'subscription_gate.dart';
 
 class SessionService {
   static const _keyLoggedIn      = 'hadir_in_logged_in';
@@ -142,6 +143,7 @@ class SessionService {
     await _secureStorage.delete(key: _keyToken);
     await _secureStorage.delete(key: _keyStaffId);
     AppSession.clearUser();
+    SubscriptionGate.reset();
   }
 
   static const _keySoundNotifMode = 'hadir_in_sound_notif_mode';

@@ -129,6 +129,8 @@ Rekening (`RekeningScreen`, dari Akun → Informasi Akun atau banner Home): isi/
 | Sesi menggantung | FAB + kartu check-in | blokir check-in sampai `auto-checkout` (server menolak 409 bila dilewati) |
 | Belum mulai bekerja (`joinDate`) | Home + server | kartu "Belum Mulai Bekerja"; server 403 |
 | Hari libur | Home + server | kartu Hari Libur kecuali ada lembur hari libur disetujui |
+| Langganan read_only | `SubscriptionGate` + `ReadOnlyBanner` | banner di Home/Cuti & Izin; absen/pengajuan nonaktif; auto-checkout tetap boleh; lihat AUTH-LOGIN-FLOW 10b |
+| Langganan locked/archived, akun ditangguhkan | `SubscriptionBlockedScreen` | layar penuh + kontak agent, Coba lagi / Keluar; juga saat login ditolak |
 | Mode testing | `TestingConfig` | GPS/jam palsu, hanya `--dart-define=TESTING_MODE=true` |
 | 409 slip basi | `SalaryDetailScreen` | pesan server + tutup/segarkan layar |
 

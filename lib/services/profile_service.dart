@@ -1,6 +1,7 @@
 import '../models/models.dart';
 import 'api_client.dart';
 import 'session_service.dart';
+import 'subscription_gate.dart';
 
 /// Mengambil profil staff yang sedang login dari backend.
 class ProfileService {
@@ -14,7 +15,11 @@ class ProfileService {
       throw ApiException('Sesi tidak ditemukan. Silakan login kembali.');
     }
     final res = await ApiClient.instance.get('/mobile/staff/$staffId/profile');
-    return StaffProfile.fromJson(res.asMap);
+    final profile = StaffProfile.fromJson(res.asMap);
+    // Status langganan -> gerbang mode baca (read_only) seluruh app.
+    SubscriptionGate.syncFromProfile(
+        status: profile.subscriptionStatus, kontak: profile.subscriptionKontak);
+    return profile;
   }
 
   /// Ambil profil lalu simpan ke [AppSession] (hidrasi currentUser).

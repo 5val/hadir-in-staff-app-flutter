@@ -15,6 +15,8 @@ import '../services/api_client.dart';
 import '../services/overtime_service.dart';
 import '../services/subordinate_service.dart';
 import '../services/calendar_service.dart';
+import '../services/subscription_gate.dart';
+import '../widgets/read_only_banner.dart';
 import '../services/attendance_provider.dart';
 import 'all_leave_history_screen.dart';
 import 'all_subordinate_leave_history_screen.dart';
@@ -85,6 +87,8 @@ class _LeaveTabState extends State<LeaveTab> {
     super.initState();
     _lastSeenCheckOut = widget.attendance.checkOutTime;
     widget.attendance.addListener(_onAttendanceChanged);
+    // Mode baca saja (langganan read_only): tombol pengajuan ikut mati.
+    SubscriptionGate.readOnly.addListener(_onSubscriptionChanged);
     _loadLeaves();
     _loadOvertimeDays();
     _loadSubordinates();
@@ -93,7 +97,12 @@ class _LeaveTabState extends State<LeaveTab> {
   @override
   void dispose() {
     widget.attendance.removeListener(_onAttendanceChanged);
+    SubscriptionGate.readOnly.removeListener(_onSubscriptionChanged);
     super.dispose();
+  }
+
+  void _onSubscriptionChanged() {
+    if (mounted) setState(() {});
   }
 
   /// Tab ini hidup di dalam `IndexedStack` MainScreen, jadi `initState`-nya
@@ -210,6 +219,7 @@ class _LeaveTabState extends State<LeaveTab> {
         child: Column(
           children: [
             _buildHeader(),
+            ReadOnlyBanner(margin: const EdgeInsets.fromLTRB(16, 8, 16, 0)),
             _buildTabBar(),
             Expanded(child: _buildTabContent()),
           ],
@@ -749,7 +759,9 @@ class _LeaveTabState extends State<LeaveTab> {
                 label: 'Ajukan Lembur',
                 height: 40,
                 color: AppColors.brandNavy,
-                onTap: () => _showOvertimeDialog(day, df.format(day.tanggal)),
+                onTap: () => SubscriptionGate.isReadOnly
+                    ? showReadOnlyActionNotice(context)
+                    : _showOvertimeDialog(day, df.format(day.tanggal)),
               )
             else
               Container(
@@ -857,7 +869,11 @@ class _LeaveTabState extends State<LeaveTab> {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
-              onPressed: available.isEmpty ? null : _showHolidayOvertimeDialog,
+              onPressed: available.isEmpty
+                  ? null
+                  : (SubscriptionGate.isReadOnly
+                      ? () => showReadOnlyActionNotice(context)
+                      : _showHolidayOvertimeDialog),
               icon: const Icon(Icons.add_rounded, size: 18),
               label: Text(available.isEmpty
                   ? 'Tidak ada hari libur yang bisa diajukan'
@@ -1739,6 +1755,7 @@ class _CutiFormState extends State<CutiForm> {
   int get _days => _rangeValid ? _workingDaysBetween(_start!, _end!) : 0;
 
   bool get _canSubmit {
+    if (SubscriptionGate.isReadOnly) return false;
     if (!_rangeValid) return false;
     if (_reasonCtrl.text.trim().isEmpty) return false;
     if (_days > _remaining) return false;
@@ -1892,7 +1909,11 @@ class _CutiFormState extends State<CutiForm> {
             textColor: _canSubmit ? Colors.white : AppColors.slate700,
             isLoading: _submitting,
             height: 48,
-            onTap: _canSubmit && !_submitting ? _submit : null,
+            onTap: _canSubmit && !_submitting
+                ? _submit
+                : (SubscriptionGate.isReadOnly
+                    ? () => showReadOnlyActionNotice(context)
+                    : null),
           ),
         ],
       ),
@@ -1965,6 +1986,7 @@ class _IzinFormState extends State<IzinForm> {
       _rules.untuk(LampiranJenis.forIzinType(_type));
 
   bool get _canSubmit {
+    if (SubscriptionGate.isReadOnly) return false;
     if (_type == null) return false;
     if (!_rangeValid) return false;
     if (_noteCtrl.text.trim().isEmpty) return false;
@@ -2160,7 +2182,11 @@ class _IzinFormState extends State<IzinForm> {
             textColor: _canSubmit ? Colors.white : AppColors.slate700,
             isLoading: _submitting,
             height: 48,
-            onTap: _canSubmit && !_submitting ? _submit : null,
+            onTap: _canSubmit && !_submitting
+                ? _submit
+                : (SubscriptionGate.isReadOnly
+                    ? () => showReadOnlyActionNotice(context)
+                    : null),
           ),
         ],
       ),

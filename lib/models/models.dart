@@ -5,6 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import 'subscription_info.dart';
+
 class AppSession {
   static UserProfile? _currentUser;
 
@@ -2115,6 +2117,19 @@ class StaffProfile {
   /// tidak mengirimnya (fail-open: tidak ada pembatasan di client).
   final DateTime? joinDate;
 
+  /// Status langganan office dari `office.subscriptionStatus`
+  /// (`active|read_only|locked|archived`). Null = server lama tanpa field itu
+  /// (diperlakukan active; server tetap menggerbang sendiri).
+  final String? subscriptionStatus;
+  final int? daysRemaining;
+  final String? subscriptionEnd;
+
+  /// Kontak AGENT pemegang klien (bukan admin office); bisa null/kosong.
+  final SubscriptionKontak? subscriptionKontak;
+
+  /// Langganan office sudah berakhir dan app dalam mode baca saja.
+  bool get isReadOnlyMode => subscriptionStatus == 'read_only';
+
   const StaffProfile({
     required this.id,
     required this.nama,
@@ -2146,6 +2161,10 @@ class StaffProfile {
     this.lokasiRadius = 100,
     this.kontakAdminPhone = '',
     this.joinDate,
+    this.subscriptionStatus,
+    this.daysRemaining,
+    this.subscriptionEnd,
+    this.subscriptionKontak,
   });
 
   factory StaffProfile.fromJson(Map<String, dynamic> j) {
@@ -2189,7 +2208,16 @@ class StaffProfile {
       lokasiRadius: asInt(lokasi['radius']) == 0 ? 100 : asInt(lokasi['radius']),
       kontakAdminPhone: (office['kontakAdminPhone'] ?? '').toString(),
       joinDate: parseJoinDate(j['joinDate']),
+      subscriptionStatus: _blankToNull(office['subscriptionStatus']),
+      daysRemaining: (office['daysRemaining'] as num?)?.toInt(),
+      subscriptionEnd: _blankToNull(office['subscriptionEnd']),
+      subscriptionKontak: SubscriptionKontak.fromJson(office['kontak']),
     );
+  }
+
+  static String? _blankToNull(Object? v) {
+    final t = (v ?? '').toString().trim();
+    return t.isEmpty ? null : t;
   }
 
   /// "YYYY-MM-DD"/ISO -> tanggal tanpa jam (bagian tanggal diambil apa adanya,
@@ -2256,6 +2284,10 @@ class StaffProfile {
       lokasiRadius: lokasiRadius,
       kontakAdminPhone: kontakAdminPhone,
       joinDate: joinDate,
+      subscriptionStatus: subscriptionStatus,
+      daysRemaining: daysRemaining,
+      subscriptionEnd: subscriptionEnd,
+      subscriptionKontak: subscriptionKontak,
     );
   }
 

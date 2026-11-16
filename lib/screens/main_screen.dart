@@ -16,6 +16,8 @@ import '../services/notification_service.dart';
 import '../services/notification_menu_hints.dart';
 import '../services/push_notification_service.dart';
 import '../services/fcm_service.dart';
+import '../services/subscription_gate.dart';
+import '../widgets/read_only_banner.dart';
 import '../widgets/staff_log_dialog.dart';
 import '../widgets/open_session_dialog.dart';
 import '../widgets/attendance_entry_flow.dart';
@@ -225,6 +227,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Rebuild FAB ketika status berubah
     _attendance.addListener(() => setState(() {}));
+    // Mode baca saja (langganan read_only) mematikan FAB absen.
+    SubscriptionGate.readOnly.addListener(_onSubscriptionChanged);
 
     // Notifikasi HP: siapkan saluran + minta izin (Android 13+/iOS) sedini
     // mungkin, lalu arahkan ketukan notifikasi ke layar Notifikasi.
@@ -239,6 +243,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         .addPostFrameCallback((_) => FcmService.flushPendingTap());
 
     _hydrateProfile();
+  }
+
+  void _onSubscriptionChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Segarkan status langganan dari profil (mis. perusahaan baru memperpanjang
+  /// atau baru jatuh tempo selagi app terbuka). Best-effort: 403 gerbang
+  /// ditangani [SubscriptionGate] secara global, error lain diabaikan.
+  Future<void> _refreshSubscription() async {
+    if (_loadingProfile || _profileError != null) return;
+    try {
+      await ProfileService.loadAndCache();
+    } catch (_) {}
   }
 
   /// Ketukan pada notifikasi HP.
@@ -342,6 +360,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // kemarin tidak boleh dipakai hari ini).
     _refreshCalendarIfStale();
     _pollNotifications();
+    _refreshSubscription();
     _runAttendanceGuards();
   }
 
@@ -480,6 +499,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await _promptCloseOpenSession(open);
       return;
     }
+
+    // Mode baca saja: auto-checkout (penutup sesi menggantung, di atas) tetap
+    // diizinkan backend, tapi pengingat absensi di bawah tidak relevan karena
+    // check-in/out/istirahat dimatikan.
+    if (SubscriptionGate.isReadOnly) return;
 
     // (1) Batas maksimal lembur.
     final stillWorking = _attendance.status != AttendanceProviderStatus.notCheckedIn &&
@@ -663,6 +687,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void dispose() {
     _notifPollTimer?.cancel();
     _guardTimer?.cancel();
+    SubscriptionGate.readOnly.removeListener(_onSubscriptionChanged);
     WidgetsBinding.instance.removeObserver(this);
     PushNotificationService.onNotificationTap = null;
     _attendance.dispose();
@@ -673,6 +698,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
   // ── FAB tap handler ──────────────────────────────────────────
   Future<void> _onFabTap() async {
+    // Mode baca saja: semua aksi absensi (termasuk selesai istirahat) mati.
+    if (SubscriptionGate.isReadOnly) {
+      showReadOnlyActionNotice(context);
+      return;
+    }
     final status = _attendance.status;
 
     // Sudah check-out → tidak ada aksi
@@ -958,7 +988,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Warna FAB
     Color fabColor;
     IconData fabIcon;
-    if (isDone) {
+    if (SubscriptionGate.isReadOnly) {
+      fabColor = AppColors.slate400;
+      fabIcon = Icons.lock_outline_rounded;
+    } else if (isDone) {
       fabColor = AppColors.slate400;
       fabIcon = Icons.check_circle_rounded;
     } else if (isBreak) {

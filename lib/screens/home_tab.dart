@@ -20,6 +20,8 @@ import '../services/location_service.dart';
 import '../services/attendance_service.dart';
 import '../services/calendar_service.dart';
 import '../services/profile_service.dart';
+import '../services/subscription_gate.dart';
+import '../widgets/read_only_banner.dart';
 import '../services/push_notification_service.dart';
 import 'package:geolocator/geolocator.dart' show Position;
 import '../screens/camera_checkin_screen.dart';
@@ -134,8 +136,27 @@ class _HomeTabState extends State<HomeTab> {
 
   /// Tombol check-in/out aktif dari sisi GPS. Bila kebijakan tidak
   /// mewajibkan GPS, status lokasi tidak menggerbangi tombol sama sekali.
+  ///
+  /// Mode baca saja (langganan office read_only) mematikan semua aksi tulis
+  /// absensi tanpa memandang GPS — server menolaknya dengan 403.
   bool get _canGpsAction =>
-      !_policy.wajibGps || (_locationOn && _locationChecked && _locationInRange);
+      !SubscriptionGate.isReadOnly &&
+      (!_policy.wajibGps || (_locationOn && _locationChecked && _locationInRange));
+
+  /// Ketuk pada tombol absen yang nonaktif: saat mode baca saja, jelaskan
+  /// alasannya (bukan diam saja).
+  VoidCallback? _tapOrExplain(bool active, VoidCallback action) {
+    if (active) return action;
+    if (SubscriptionGate.isReadOnly) return () => showReadOnlyActionNotice(context);
+    return null;
+  }
+
+  /// true = aksi tulis diblok (mode baca saja), pemberitahuan sudah tampil.
+  bool _blockedByReadOnly() {
+    if (!SubscriptionGate.isReadOnly) return false;
+    showReadOnlyActionNotice(context);
+    return true;
+  }
 
   /// Lokasi kerja staff dari database (nama + alamat), bukan teks hardcode.
   String get _officeName => AppSession.staff?.lokasiNama ?? 'Lokasi Kerja';
@@ -156,6 +177,7 @@ class _HomeTabState extends State<HomeTab> {
       }
     });
     _att.addListener(_onAttChanged);
+    SubscriptionGate.readOnly.addListener(_onAttChanged);
     Future.delayed(const Duration(milliseconds: 800), _checkLocation);
   }
 
@@ -180,6 +202,7 @@ class _HomeTabState extends State<HomeTab> {
     _clockTimer?.cancel();
     _workTimer?.cancel();
     _att.removeListener(_onAttChanged);
+    SubscriptionGate.readOnly.removeListener(_onAttChanged);
     super.dispose();
   }
 
@@ -390,6 +413,7 @@ class _HomeTabState extends State<HomeTab> {
   AttendanceEntryHooks get _entryHooks => AttendanceEntryHooks.live(_att);
 
   Future<void> _openCameraForCheckIn() async {
+    if (_blockedByReadOnly()) return;
     // Gerbang yang SAMA dengan FAB MainScreen (widgets/attendance_entry_flow.dart):
     // absensi menggantung, konfirmasi hari libur, kamera, GPS segar (+ tolak
     // lokasi palsu).
@@ -431,6 +455,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _openCameraForCheckOut() async {
+    if (_blockedByReadOnly()) return;
     // Check-out juga wajib membawa koordinat (geofence server, lib/geo.ts)
     // dan lewat gerbang "Belum Jam Pulang!" yang sama dengan FAB.
     final entry = await runAttendanceEntry(
@@ -473,6 +498,7 @@ class _HomeTabState extends State<HomeTab> {
   // Sebelumnya hanya state di memori app: hilang begitu app ditutup, tidak
   // pernah sampai ke database, dan durasinya tidak masuk laporan mana pun.
   Future<void> _startBreak() async {
+    if (_blockedByReadOnly()) return;
     if (!_canStartBreak) {
       _showBreakNotAllowedSnackbar();
       return;
@@ -488,6 +514,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   Future<void> _returnFromBreak() async {
+    if (_blockedByReadOnly()) return;
     try {
       await _att.endBreakRemote();
       if (!mounted) return;
@@ -517,6 +544,7 @@ class _HomeTabState extends State<HomeTab> {
   }
 
   void _showBreakNotAllowedSnackbar() {
+    if (_blockedByReadOnly()) return;
     _showSnackbar(
       _status == AttendanceProviderStatus.notCheckedIn
           ? '⏰ Anda belum check-in hari ini.'
@@ -687,6 +715,8 @@ class _HomeTabState extends State<HomeTab> {
                       children: [
                         _buildHeaderInfo(),
                         const SizedBox(height: 8),
+                        // Langganan office read_only: absensi & pengajuan mati.
+                        ReadOnlyBanner(onRefresh: _refresh),
                         // Kerja di hari libur dengan lembur yang sudah disetujui:
                         // jelaskan bahwa seluruh jam dihitung lembur.
                         if (AppCalendar.instance.hariIni.kerjaHariLibur) ...[
@@ -1699,7 +1729,7 @@ class _HomeTabState extends State<HomeTab> {
       case AttendanceProviderStatus.checkedIn:
         final checkoutActive = _canCheckout && canGpsAction;
         // final checkoutActive = true;
-        final breakActive = _canStartBreak;
+        final breakActive = _canStartBreak && !SubscriptionGate.isReadOnly;
 
         // Sprint 3 Fase 6 (2026-09-07): countdown ke jam pulang shift, lalu
         // otomatis berganti jadi hitung-naik (lembur berjalan) begitu
@@ -1726,7 +1756,7 @@ class _HomeTabState extends State<HomeTab> {
           children: [
             // Check-Out button
             GestureDetector(
-              onTap: checkoutActive ? _openCameraForCheckOut : null,
+              onTap: _tapOrExplain(checkoutActive, _openCameraForCheckOut),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 20),
@@ -1906,7 +1936,7 @@ class _HomeTabState extends State<HomeTab> {
             ),
             const SizedBox(height: 12),
             GestureDetector(
-              onTap: checkoutActive ? _openCameraForCheckOut : null,
+              onTap: _tapOrExplain(checkoutActive, _openCameraForCheckOut),
               child: Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 14),
@@ -1962,7 +1992,9 @@ class _HomeTabState extends State<HomeTab> {
   Widget _buildBreakButton(bool breakActive) {
     final hint = breakActive
         ? 'Tekan untuk mulai istirahat'
-        : 'Anda belum check-in / sudah check-out';
+        : (SubscriptionGate.isReadOnly
+            ? 'Mode baca saja — langganan perusahaan berakhir'
+            : 'Anda belum check-in / sudah check-out');
 
     return Tooltip(
       message: !breakActive ? hint : '',
@@ -2059,7 +2091,7 @@ class _HomeTabState extends State<HomeTab> {
           ),
           const SizedBox(height: 12),
           GestureDetector(
-            onTap: canGpsAction ? _openCameraForCheckOut : null,
+            onTap: _tapOrExplain(canGpsAction, _openCameraForCheckOut),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 13),
@@ -2149,7 +2181,7 @@ class _HomeTabState extends State<HomeTab> {
   // ── Check-in Card ─────────────────────────────────────────────
   Widget _buildCheckinCard(bool canAction) {
     return GestureDetector(
-      onTap: canAction ? _openCameraForCheckIn : null,
+      onTap: _tapOrExplain(canAction, _openCameraForCheckIn),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.symmetric(vertical: 18),
