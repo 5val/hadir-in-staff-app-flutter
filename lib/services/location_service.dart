@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../config/testing_config.dart';
@@ -152,6 +154,60 @@ class LocationService {
         speed: 0,
         speedAccuracy: 0,
       );
+
+
+  // ── Layanan lokasi (GPS) HP: cek + nyalakan (B6/B6b) ────────────────────
+
+  /// Channel ke `MainActivity.kt` (Android): dialog sistem "Aktifkan lokasi"
+  /// lewat Google Play Services (SettingsClient + startResolutionForResult).
+  static const MethodChannel _channel =
+      MethodChannel('com.hadirin.staff/location');
+
+  /// Pembuka layar Pengaturan Lokasi; dapat diganti di test.
+  @visibleForTesting
+  static Future<bool> Function() openSettings =
+      Geolocator.openLocationSettings;
+
+  /// Pembaca status layanan lokasi; dapat diganti di test.
+  @visibleForTesting
+  static Future<bool> Function() serviceEnabledReader =
+      Geolocator.isLocationServiceEnabled;
+
+  /// true bila layanan lokasi (GPS) HP menyala. Mode testing (lokasi
+  /// dibelokkan) selalu dianggap menyala. Gagal membaca = dianggap menyala
+  /// (fail-open; server tetap yang memutuskan).
+  static Future<bool> isServiceEnabled() async {
+    if (TestingConfig.locationOverrideActive) return true;
+    try {
+      return await serviceEnabledReader();
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Android + Google Play Services: dialog sistem sekali ketuk. Kembalian
+  /// true = lokasi sudah menyala. User menolak dialog = false (TIDAK membuka
+  /// pengaturan). Tanpa Play Services / iOS / error channel: buka Pengaturan
+  /// Lokasi (tidak bisa dinyalakan otomatis) dan kembalikan false.
+  static Future<bool> requestEnableService() async {
+    final isAndroid = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    if (isAndroid) {
+      try {
+        final r = await _channel.invokeMethod<String>('requestEnableLocation');
+        if (r == 'enabled') return true;
+        if (r == 'denied') return false;
+        // 'unavailable' (tanpa GMS) / lainnya -> jatuh ke pengaturan.
+      } on PlatformException {
+        // jatuh ke pengaturan
+      } on MissingPluginException {
+        // jatuh ke pengaturan
+      }
+    }
+    try {
+      await openSettings();
+    } catch (_) {}
+    return false;
+  }
 
   /// Jarak (meter) antara dua koordinat — dipakai HANYA untuk menampilkan
   /// perkiraan jarak di layar. Angka yang menentukan tetap milik server.

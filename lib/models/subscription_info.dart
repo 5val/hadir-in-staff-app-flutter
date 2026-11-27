@@ -73,10 +73,30 @@ class SubscriptionBlock {
   });
 
   bool get isSuspended => code == SubscriptionCodes.suspended;
+  bool get isArchived => code == SubscriptionCodes.archived;
 
-  /// Teks utama layar terkunci (sudut pandang staff).
-  String get message => isSuspended
-      ? 'Akun Anda ditangguhkan.'
-      : 'Langganan perusahaan Anda telah berakhir. '
-          'Hubungi admin perusahaan Anda.';
+  /// Pesan bawaan archived (sama dengan pesan server; dipakai bila server tidak
+  /// mengirim teks).
+  static const archivedDefaultMessage =
+      'Akun dikunci karena langganan perusahaan sudah berakhir lebih dari 30 '
+      'hari. Hubungi admin perusahaan Anda.';
+
+  /// Judul layar terkunci.
+  String get title => isSuspended
+      ? 'Akun Ditangguhkan'
+      : isArchived
+          ? 'Akun dikunci'
+          : 'Langganan Berakhir';
+
+  /// Teks utama layar terkunci (sudut pandang staff). Archived memakai pesan
+  /// server apa adanya (B4).
+  String get message {
+    if (isSuspended) return 'Akun Anda ditangguhkan.';
+    if (isArchived) {
+      final m = (serverMessage ?? '').trim();
+      return m.isEmpty ? archivedDefaultMessage : m;
+    }
+    return 'Langganan perusahaan Anda telah berakhir. '
+        'Hubungi admin perusahaan Anda.';
+  }
 }

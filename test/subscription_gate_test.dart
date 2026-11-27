@@ -5,6 +5,7 @@ import 'package:hadirin_staff_app/models/models.dart';
 import 'package:hadirin_staff_app/models/subscription_info.dart';
 import 'package:hadirin_staff_app/screens/subscription_blocked_screen.dart';
 import 'package:hadirin_staff_app/services/api_client.dart';
+import 'package:hadirin_staff_app/services/auth_service.dart';
 import 'package:hadirin_staff_app/services/session_expiry.dart';
 import 'package:hadirin_staff_app/services/session_service.dart';
 import 'package:hadirin_staff_app/services/subscription_gate.dart';
@@ -263,6 +264,25 @@ void main() {
     });
   });
 
+  group('beritahu-admin (B5)', () {
+    test('POST /mobile/auth/beritahu-admin tanpa auth, body phone', () async {
+      late http.Request seen;
+      final client = MockClient((req) async {
+        seen = req;
+        return http.Response(
+            '{"success":true,"message":"Jika data cocok, admin perusahaan Anda akan menerima email."}',
+            200);
+      });
+      final msg = await http.runWithClient(
+          () => AuthService.beritahuAdmin('0812'), () => client);
+      expect(seen.method, 'POST');
+      expect(seen.url.path, endsWith('/mobile/auth/beritahu-admin'));
+      expect(seen.body, contains('"phone":"0812"'));
+      expect(seen.headers.containsKey('Authorization'), isFalse);
+      expect(msg, startsWith('Jika data cocok'));
+    });
+  });
+
   group('widget', () {
     Future<void> pumpBlocked(WidgetTester t, SubscriptionBlock b) async {
       SubscriptionGate.blocked.value = b;
@@ -289,10 +309,9 @@ void main() {
         return true;
       };
       await t.tap(find.byKey(const Key('blocked-wa')));
-      await t.tap(find.byKey(const Key('blocked-email')));
-      expect(opened[0].toString(), 'https://wa.me/628123456');
-      expect(opened[1].scheme, 'mailto');
-      expect(opened[1].path, 'a@b.id');
+      expect(opened.single.toString(), 'https://wa.me/628123456');
+      // Tombol email tidak lagi membuka mailto: (B5).
+      expect(find.text('Kirim email ke admin'), findsOneWidget);
     });
 
     testWidgets('layar terkunci: kontak kosong -> teks hubungi admin',
@@ -302,20 +321,110 @@ void main() {
           const SubscriptionBlock(
               code: SubscriptionCodes.archived, kontak: SubscriptionKontak()));
       expect(find.byKey(const Key('blocked-wa')), findsNothing);
-      expect(find.byKey(const Key('blocked-email')), findsNothing);
+      expect(find.byKey(const Key('blocked-email')), findsOneWidget);
       expect(find.byKey(const Key('blocked-no-kontak')), findsOneWidget);
       expect(find.text('Hubungi admin perusahaan Anda.'), findsOneWidget);
     });
 
-    testWidgets('suspended: teks akun ditangguhkan, tanpa kontak agent',
+    testWidgets('suspended: teks akun ditangguhkan + tombol WA ke admin perusahaan',
         (t) async {
       await pumpBlocked(
           t,
           const SubscriptionBlock(
               code: SubscriptionCodes.suspended,
-              kontak: SubscriptionKontak(wa: '0812')));
+              kontak: SubscriptionKontak(nama: 'admin PT Maju', wa: '0812')));
       expect(find.text('Akun Anda ditangguhkan.'), findsOneWidget);
+      expect(find.text('Hubungi admin PT Maju:'), findsOneWidget);
+      expect(find.byKey(const Key('blocked-wa')), findsOneWidget);
+    });
+
+    testWidgets('suspended tanpa nomor admin: tetap teks hubungi admin',
+        (t) async {
+      await pumpBlocked(
+          t, const SubscriptionBlock(code: SubscriptionCodes.suspended));
       expect(find.byKey(const Key('blocked-wa')), findsNothing);
+      expect(find.byKey(const Key('blocked-no-kontak')), findsOneWidget);
+    });
+
+    testWidgets('archived: judul "Akun dikunci" + pesan server apa adanya',
+        (t) async {
+      const msg =
+          'Akun dikunci karena langganan perusahaan sudah berakhir lebih dari 30 hari. Hubungi admin perusahaan Anda.';
+      await pumpBlocked(
+          t,
+          const SubscriptionBlock(
+              code: SubscriptionCodes.archived, serverMessage: msg));
+      expect(find.text('Akun dikunci'), findsOneWidget);
+      expect(find.text(msg), findsOneWidget);
+    });
+
+    testWidgets('locked tetap judul Langganan Berakhir (teks baku)', (t) async {
+      await pumpBlocked(
+          t,
+          const SubscriptionBlock(
+              code: SubscriptionCodes.locked, serverMessage: 'abaikan'));
+      expect(find.text('Langganan Berakhir'), findsOneWidget);
+      expect(find.text('abaikan'), findsNothing);
+    });
+
+    testWidgets('kirim email ke admin: kirim nomor tersimpan, tampil pesan, '
+        'tombol nonaktif setelah sukses', (t) async {
+      SharedPreferences.setMockInitialValues({'hadir_in_phone': '0812999'});
+      final sent = <String>[];
+      SubscriptionBlockedScreen.notifyAdmin = (phone) async {
+        sent.add(phone);
+        return 'Jika data cocok, admin perusahaan Anda akan menerima email.';
+      };
+      addTearDown(() =>
+          SubscriptionBlockedScreen.notifyAdmin = AuthService.beritahuAdmin);
+      await pumpBlocked(
+          t, const SubscriptionBlock(code: SubscriptionCodes.locked));
+
+      await t.tap(find.byKey(const Key('blocked-email')));
+      await t.pumpAndSettle();
+      expect(sent, ['0812999']);
+      expect(
+          find.text('Jika data cocok, admin perusahaan Anda akan menerima email.'),
+          findsOneWidget);
+      expect(find.text('Email terkirim ke admin'), findsOneWidget);
+
+      await t.tap(find.byKey(const Key('blocked-email')),
+          warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(sent.length, 1);
+    });
+
+    testWidgets('kirim email ke admin: gagal jaringan -> pesan, tombol aktif',
+        (t) async {
+      SharedPreferences.setMockInitialValues({'hadir_in_phone': '0812999'});
+      SubscriptionBlockedScreen.notifyAdmin =
+          (_) async => throw ApiException('Gangguan jaringan: x');
+      addTearDown(() =>
+          SubscriptionBlockedScreen.notifyAdmin = AuthService.beritahuAdmin);
+      await pumpBlocked(
+          t, const SubscriptionBlock(code: SubscriptionCodes.locked));
+      await t.tap(find.byKey(const Key('blocked-email')));
+      await t.pumpAndSettle();
+      expect(find.text('Gangguan jaringan: x'), findsOneWidget);
+      expect(find.text('Kirim email ke admin'), findsOneWidget);
+    });
+
+    testWidgets('kirim email ke admin: tanpa nomor tersimpan -> tidak memanggil',
+        (t) async {
+      SharedPreferences.setMockInitialValues({});
+      var called = 0;
+      SubscriptionBlockedScreen.notifyAdmin = (_) async {
+        called++;
+        return 'x';
+      };
+      addTearDown(() =>
+          SubscriptionBlockedScreen.notifyAdmin = AuthService.beritahuAdmin);
+      await pumpBlocked(
+          t, const SubscriptionBlock(code: SubscriptionCodes.locked));
+      await t.tap(find.byKey(const Key('blocked-email')));
+      await t.pumpAndSettle();
+      expect(called, 0);
+      expect(find.textContaining('Nomor HP tidak diketahui'), findsOneWidget);
     });
 
     testWidgets('banner read_only muncul/hilang mengikuti gate', (t) async {

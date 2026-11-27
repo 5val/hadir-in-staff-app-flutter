@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../models/subscription_info.dart';
 import '../services/admin_contact.dart';
 import '../services/api_client.dart';
+import '../services/auth_service.dart';
 import '../services/profile_service.dart';
 import '../services/session_service.dart';
 import '../services/subscription_gate.dart';
@@ -28,6 +29,10 @@ class SubscriptionBlockedScreen extends StatefulWidget {
   static Future<bool> Function(Uri uri) launcher = (uri) =>
       launchUrl(uri, mode: LaunchMode.externalApplication);
 
+  /// Pemanggil endpoint beritahu-admin; dapat diganti di test.
+  static Future<String> Function(String phone) notifyAdmin =
+      AuthService.beritahuAdmin;
+
   @override
   State<SubscriptionBlockedScreen> createState() =>
       _SubscriptionBlockedScreenState();
@@ -36,6 +41,10 @@ class SubscriptionBlockedScreen extends StatefulWidget {
 class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
   late SubscriptionBlock _block;
   bool _busy = false;
+  bool _notifying = false;
+
+  /// true setelah email ke admin terkirim - tombol nonaktif selama layar ini.
+  bool _adminNotified = false;
 
   @override
   void initState() {
@@ -58,10 +67,9 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
     if (b != null && mounted) setState(() => _block = b);
   }
 
-  /// Kontak agent hanya relevan untuk langganan; akun ditangguhkan = urusan
-  /// admin perusahaan, bukan agent.
+  /// Langganan berakhir: kontak agent pemegang klien. Akun ditangguhkan: backend
+  /// mengirim kontak ADMIN perusahaan (nomor WA kantor), bukan agent.
   SubscriptionKontak? get _kontak {
-    if (_block.isSuspended) return null;
     final k = _block.kontak;
     return (k == null || k.isEmpty) ? null : k;
   }
@@ -81,6 +89,30 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
       ok = false;
     }
     if (!ok) _toast('Tidak bisa membuka aplikasi. Hubungi: $fallbackText');
+  }
+
+  /// B5: minta backend mengirim email ke admin perusahaan. Nomor = nomor HP
+  /// yang diketik saat login (tersimpan lokal).
+  Future<void> _notifyAdmin() async {
+    if (_notifying || _adminNotified) return;
+    setState(() => _notifying = true);
+    try {
+      final phone = (await SessionService.getSavedPhone()).trim();
+      if (phone.isEmpty) {
+        _toast('Nomor HP tidak diketahui. Keluar lalu login ulang dengan '
+            'nomor HP Anda.');
+        return;
+      }
+      final msg = await SubscriptionBlockedScreen.notifyAdmin(phone);
+      if (mounted) setState(() => _adminNotified = true);
+      _toast(msg);
+    } on ApiException catch (e) {
+      _toast(e.message);
+    } catch (_) {
+      _toast('Gagal mengirim. Periksa koneksi Anda lalu coba lagi.');
+    } finally {
+      if (mounted) setState(() => _notifying = false);
+    }
   }
 
   /// "Coba lagi" = cek ulang ke server. Tanpa sesi (mis. login yang ditolak)
@@ -165,7 +197,7 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
                       size: 64,
                       color: AppColors.danger),
                   const SizedBox(height: 16),
-                  Text(suspended ? 'Akun Ditangguhkan' : 'Langganan Berakhir',
+                  Text(_block.title,
                       key: const Key('blocked-title'),
                       textAlign: TextAlign.center,
                       style: AppText.headline3
@@ -205,27 +237,7 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
                           label: const Text('Hubungi lewat WhatsApp'),
                         ),
                       ),
-                    if (kontak.hasWa && kontak.hasEmail)
-                      const SizedBox(height: 10),
-                    if (kontak.hasEmail)
-                      SizedBox(
-                        width: double.infinity,
-                        child: OutlinedButton.icon(
-                          key: const Key('blocked-email'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.brandNavy,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: () => _open(
-                              Uri(scheme: 'mailto', path: kontak.email),
-                              kontak.email!),
-                          icon: const Icon(Icons.email_outlined),
-                          label: Text(kontak.email!),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 10),
                   ] else ...[
                     Text('Hubungi admin perusahaan Anda.',
                         key: const Key('blocked-no-kontak'),
@@ -234,8 +246,35 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: AppColors.slate700)),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 14),
                   ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      key: const Key('blocked-email'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppColors.brandNavy,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
+                      ),
+                      onPressed:
+                          (_notifying || _adminNotified) ? null : _notifyAdmin,
+                      icon: _notifying
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child:
+                                  CircularProgressIndicator(strokeWidth: 2))
+                          : Icon(_adminNotified
+                              ? Icons.mark_email_read_outlined
+                              : Icons.email_outlined),
+                      label: Text(_adminNotified
+                          ? 'Email terkirim ke admin'
+                          : 'Kirim email ke admin'),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(

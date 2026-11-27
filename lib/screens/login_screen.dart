@@ -212,6 +212,10 @@ class _LoginScreenState extends State<LoginScreen>
     final phone = _phoneCtrl.text.trim();
     setState(() => _isLoading = true);
 
+    // Layar "langganan berakhir" (bila login ditolak gerbang) memakai nomor ini
+    // untuk tombol "Kirim email ke admin".
+    await SessionService.savePhone(phone);
+
     try {
       final status = await AuthService.passcodeStatus(phone);
       if (!mounted) return;

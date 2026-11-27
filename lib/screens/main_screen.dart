@@ -17,6 +17,8 @@ import '../services/notification_menu_hints.dart';
 import '../services/push_notification_service.dart';
 import '../services/fcm_service.dart';
 import '../services/subscription_gate.dart';
+import '../services/location_service.dart';
+import '../widgets/location_off_dialog.dart';
 import '../widgets/read_only_banner.dart';
 import '../widgets/staff_log_dialog.dart';
 import '../widgets/open_session_dialog.dart';
@@ -242,6 +244,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance
         .addPostFrameCallback((_) => FcmService.flushPendingTap());
 
+    // B6b: peringatan bila layanan lokasi HP mati saat app dibuka.
+    WidgetsBinding.instance
+        .addPostFrameCallback((_) => _warnIfLocationOff());
+
     _hydrateProfile();
   }
 
@@ -362,6 +368,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _pollNotifications();
     _refreshSubscription();
     _runAttendanceGuards();
+    _warnIfLocationOff();
+  }
+
+  /// B6b: layanan lokasi (GPS) mati -> dialog peringatan; OK memunculkan dialog
+  /// sistem "Aktifkan lokasi" (Android + Play Services) atau membuka Pengaturan
+  /// Lokasi. Sekali per start/resume selama masih mati; [LocationOffDialog]
+  /// menahan dialog ganda.
+  Future<void> _warnIfLocationOff() async {
+    if (!mounted || LocationOffDialog.isShowing) return;
+    if (await LocationService.isServiceEnabled()) return;
+    if (!mounted || LocationOffDialog.isShowing) return;
+    // Hanya bila MainScreen sedang di depan (bukan tertutup layar kamera dll;
+    // layar kamera mengurus GPS-nya sendiri).
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    await LocationOffDialog.show(context,
+        message: 'Layanan lokasi (GPS) HP Anda mati. Nyalakan agar absensi '
+            'bisa berjalan. Ketuk OK untuk menyalakannya.');
   }
 
   /// Ambil profil staff asli dari backend & sinkronkan ke AppSession sebelum

@@ -208,6 +208,22 @@ class AuthService {
     return int.tryParse(match.group(1)!);
   }
 
+  /// Layar terkunci langganan: minta backend mengirim email pemberitahuan ke
+  /// admin perusahaan staff ini (`POST /mobile/auth/beritahu-admin`, tanpa
+  /// auth). Server SELALU membalas 200 `{ success, message }` (tidak membocorkan
+  /// apakah nomor terdaftar); hasilnya siap tampil.
+  static Future<String> beritahuAdmin(String phone) async {
+    final res = await ApiClient.instance.post(
+      '/mobile/auth/beritahu-admin',
+      body: {'phone': phone},
+      auth: false,
+    );
+    final m = (res.asMap['message'] ?? '').toString();
+    return m.isEmpty
+        ? 'Jika data cocok, admin perusahaan Anda akan menerima email.'
+        : m;
+  }
+
   /// Langkah 2 — verifikasi OTP. Bila valid, token & id staff disimpan ke
   /// [SessionService] dan data staff dikembalikan.
   ///

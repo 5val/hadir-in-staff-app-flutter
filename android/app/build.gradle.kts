@@ -58,6 +58,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // B6b: dialog sistem "Aktifkan lokasi" (SettingsClient) dipanggil dari MainActivity.
+    implementation("com.google.android.gms:play-services-location:21.3.0")
 }
 
 // ── Firebase Cloud Messaging: plugin google-services ─────────────────────

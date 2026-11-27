@@ -11,6 +11,7 @@ import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../services/liveness_challenge.dart';
 import '../services/location_service.dart';
+import '../widgets/location_off_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 // ---------------------------------------------------------------------------
@@ -137,6 +138,14 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   bool _locationChecked = false;
   bool _locationInRange = false;
   bool _gpsFailed = false;
+  GpsFailure? _gpsFailure;
+
+  /// Pembacaan lokasi berkala (tanpa spinner) tiap [_kLocationRecheck] supaya
+  /// shutter ikut aktif/mati saat staff masuk/keluar radius.
+  static const Duration _kLocationRecheck = Duration(seconds: 10);
+  Timer? _locationTimer;
+  bool _silentBusy = false;
+  bool _gpsDialogShown = false;
   String _currentAddress = '';
   double _distanceMeters = 0;
 
@@ -155,6 +164,25 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   }
 
   bool get _canConfirm => !_locationAlarm;
+
+  /// Lokasi ikut menentukan shutter hanya bila kebijakan menegakkannya (GPS
+  /// wajib atau radius). WFH/Dinas tanpa radius tetap bebas.
+  bool get _locationGate => widget.policy.wajibGps || widget.policy.radiusEnforced;
+
+  /// Shutter terkunci: lokasi belum terbaca, GPS gagal, atau di luar radius.
+  bool get _locationBlocksShutter =>
+      _locationGate && (!_locationChecked || _locationAlarm);
+
+  /// Pesan di atas shutter saat lokasi memblokir (null bila tidak).
+  String? get _locationBlockMessage {
+    if (!_locationGate || !_locationChecked || !_locationAlarm) return null;
+    if (_gpsFailed) {
+      return _gpsFailure == GpsFailure.serviceDisabled
+          ? 'Nyalakan GPS dulu untuk absen'
+          : (_gpsFailure?.message ?? 'GPS tidak terbaca');
+    }
+    return 'Anda di luar radius kantor (± ${_distanceMeters.round()} m)';
+  }
 
   // ── Clock ───────────────────────────────────────────────────
   // TestingConfig.now() = jam asli HP di mode normal, jam hardcode di mode
@@ -221,10 +249,18 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
 
     _initCamera();
     _fetchLocation();
+    _locationTimer =
+        Timer.periodic(_kLocationRecheck, (_) => _silentLocationRecheck());
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      // Kembali dari pengaturan / dialog sistem: baca ulang lokasi, dan boleh
+      // mengingatkan lagi bila GPS masih mati.
+      _gpsDialogShown = false;
+      _silentLocationRecheck();
+    }
     final ctrl = _cameraCtrl;
     if (ctrl == null || !ctrl.value.isInitialized) return;
     if (state == AppLifecycleState.inactive) {
@@ -239,6 +275,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _clockTimer?.cancel();
+    _locationTimer?.cancel();
     _shutterCtrl.dispose();
     _resultCtrl.dispose();
     _stopImageStream();
@@ -346,6 +383,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
           _feedLiveness(faces);
           // Tantangan lolos: foto otomatis begitu wajah di tengah.
           if (_autoCapturePending &&
+              !_locationBlocksShutter &&
               _faceInCenter &&
               !_processingCapture &&
               !_showConfirmOverlay) {
@@ -523,11 +561,13 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   ///
   /// Hasilnya hanya untuk TAMPILAN di layar kamera; keputusan yang mengikat
   /// tetap dibuat server saat check-in/check-out (lib/geo.ts).
-  Future<void> _fetchLocation() async {
-    setState(() {
-      _checkingLocation = true;
-      _locationChecked = false;
-    });
+  Future<void> _fetchLocation({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _checkingLocation = true;
+        _locationChecked = false;
+      });
+    }
 
     final result = await LocationService.current(
         blockMocked: widget.policy.blocksMockedGps,
@@ -536,18 +576,27 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
     if (!mounted) return;
 
     if (!result.ok) {
+      // Pembacaan berkala yang gagal sesaat (timeout/error) tidak boleh
+      // mengunci shutter bila sebelumnya lokasi sudah terbaca baik.
+      final transient = result.failure == GpsFailure.timeout ||
+          result.failure == GpsFailure.unknown;
+      if (silent && _locationChecked && !_gpsFailed && transient) return;
       setState(() {
         _checkingLocation = false;
         _locationChecked = true;
         _gpsFailed = true;
+        _gpsFailure = result.failure;
         _locationInRange = false;
         _distanceMeters = 0;
         _currentAddress = result.failure!.message;
       });
+      _maybePromptGpsOff(result.failure!);
       return;
     }
 
     _gpsFailed = false;
+    _gpsFailure = null;
+    _gpsDialogShown = false;
     final pos = result.position!;
     final lat = AppSession.staff?.lokasiLatitude;
     final lng = AppSession.staff?.lokasiLongitude;
@@ -589,9 +638,52 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
     });
   }
 
+  /// Pembacaan ulang diam-diam (periodik / saat resume). Tidak menyentuh
+  /// indikator "Mendeteksi..." supaya shutter tidak berkedip.
+  Future<void> _silentLocationRecheck() async {
+    if (!mounted ||
+        !_locationGate ||
+        _silentBusy ||
+        _checkingLocation ||
+        _processingCapture ||
+        _showConfirmOverlay) {
+      return;
+    }
+    _silentBusy = true;
+    try {
+      await _fetchLocation(silent: true);
+    } finally {
+      _silentBusy = false;
+    }
+  }
+
+  /// GPS (layanan lokasi) mati saat kebijakan mewajibkan GPS: dialog blokir
+  /// "Nyalakan GPS dulu untuk absen". Sekali per episode mati; OK menyalakan
+  /// lewat dialog sistem (Android+Play Services) atau membuka Pengaturan.
+  Future<void> _maybePromptGpsOff(GpsFailure failure) async {
+    if (failure != GpsFailure.serviceDisabled ||
+        !widget.policy.wajibGps ||
+        _gpsDialogShown ||
+        LocationOffDialog.isShowing ||
+        !mounted) {
+      return;
+    }
+    _gpsDialogShown = true;
+    final enabled = await LocationOffDialog.show(
+      context,
+      title: 'GPS mati',
+      message: 'Nyalakan GPS dulu untuk absen',
+      okLabel: 'Nyalakan GPS',
+      cancelLabel: 'Batal',
+    );
+    if (enabled && mounted) _fetchLocation();
+  }
+
   // ── Ambil foto ──────────────────────────────────────────────
   Future<void> _capturePhoto() async {
     if (_processingCapture) return;
+    // Pagar lokasi sebelum jepret (server tetap sumber kebenaran).
+    if (_locationBlocksShutter) return;
 
     // Guard: checkout hanya setelah jam 12
     if (widget.actionType == CameraActionType.checkOut && !_checkoutAllowed) {
@@ -970,6 +1062,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
         !checkoutBlocked &&
         !checkinBlocked &&
         !_livenessRunning &&
+        !_locationBlocksShutter &&
         (kIsWeb ||
             _livenessOutcome == LivenessReport.statusTidakDidukung ||
             (_faceDetected && _faceInCenter));
@@ -1195,6 +1288,46 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
+
+                // Lokasi memblokir shutter: GPS mati / di luar radius + jarak.
+                if (_locationBlockMessage != null &&
+                    !checkoutBlocked &&
+                    !checkinBlocked)
+                  GestureDetector(
+                    key: const Key('camera-location-block'),
+                    onTap: _gpsFailure == GpsFailure.serviceDisabled
+                        ? () {
+                            _gpsDialogShown = false;
+                            _maybePromptGpsOff(GpsFailure.serviceDisabled);
+                          }
+                        : null,
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 14, vertical: 9),
+                      decoration: BoxDecoration(
+                        color: Colors.redAccent.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                            color: Colors.redAccent.withOpacity(0.6)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_off_rounded,
+                              size: 16, color: Colors.redAccent),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(_locationBlockMessage!,
+                                style: GoogleFonts.inter(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.white)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
 
                 // Liveness: instruksi + progres (menggantikan indikator wajah)
                 if (_livenessRunning && !checkoutBlocked && !checkinBlocked)
