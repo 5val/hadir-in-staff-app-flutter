@@ -98,8 +98,10 @@ class LocationService {
 
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
+        _recordServiceState(false);
         return const GpsResult.failed(GpsFailure.serviceDisabled);
       }
+      _recordServiceState(true);
 
       var permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
@@ -215,10 +217,38 @@ class LocationService {
   /// (fail-open; server tetap yang memutuskan).
   static Future<bool> isServiceEnabled() async {
     if (TestingConfig.locationOverrideActive) return true;
+    bool on;
     try {
-      return await serviceEnabledReader();
+      on = await serviceEnabledReader();
     } catch (_) {
-      return true;
+      on = true;
+    }
+    _recordServiceState(on);
+    return on;
+  }
+
+  /// Ticks each time device location goes from off to on (system dialog,
+  /// quick settings, Settings app). Screens that cached "GPS off" (the Home
+  /// GPS card) listen and re-read the location.
+  static final ValueNotifier<int> serviceTurnedOn = ValueNotifier<int>(0);
+
+  static bool? _lastServiceOn;
+
+  static void _recordServiceState(bool on) {
+    if (on && _lastServiceOn == false) serviceTurnedOn.value++;
+    _lastServiceOn = on;
+  }
+
+  @visibleForTesting
+  static void resetServiceStateForTest() => _lastServiceOn = null;
+
+  /// Google's dialog reports RESULT_OK slightly before the platform flips the
+  /// location setting; poll briefly so callers (and the resume check in
+  /// MainScreen) don't read the stale "off" and warn again.
+  static Future<void> _waitUntilServiceOn() async {
+    for (var i = 0; i < 15; i++) {
+      if (await isServiceEnabled()) return;
+      await Future<void>.delayed(const Duration(milliseconds: 200));
     }
   }
 
@@ -231,7 +261,10 @@ class LocationService {
     if (isAndroid) {
       try {
         final r = await _channel.invokeMethod<String>('requestEnableLocation');
-        if (r == 'enabled') return true;
+        if (r == 'enabled') {
+          await _waitUntilServiceOn();
+          return true;
+        }
         if (r == 'denied') return false;
         // 'unavailable' (tanpa GMS) / lainnya -> jatuh ke pengaturan.
       } on PlatformException {

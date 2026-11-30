@@ -85,6 +85,33 @@ void main() {
       LocationService.serviceEnabledReader = () async => throw Exception('x');
       expect(await LocationService.isServiceEnabled(), isTrue);
     });
+
+    test('mati -> nyala memicu serviceTurnedOn sekali', () async {
+      LocationService.resetServiceStateForTest();
+      final start = LocationService.serviceTurnedOn.value;
+      LocationService.serviceEnabledReader = () async => true;
+      await LocationService.isServiceEnabled(); // awal nyala: bukan transisi
+      expect(LocationService.serviceTurnedOn.value, start);
+      LocationService.serviceEnabledReader = () async => false;
+      await LocationService.isServiceEnabled();
+      LocationService.serviceEnabledReader = () async => true;
+      await LocationService.isServiceEnabled();
+      await LocationService.isServiceEnabled();
+      expect(LocationService.serviceTurnedOn.value, start + 1);
+    });
+  });
+
+  group('requestEnableService menunggu lokasi benar-benar nyala', () {
+    test('dialog sistem OK tapi setting telat menyala: tunggu dulu', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      LocationService.resetServiceStateForTest();
+      mockChannel((c) async => 'enabled');
+      var reads = 0;
+      LocationService.serviceEnabledReader = () async => ++reads >= 3;
+      expect(await LocationService.requestEnableService(), isTrue);
+      expect(reads, 3);
+      expect(await LocationService.isServiceEnabled(), isTrue);
+    });
   });
 
   group('LocationOffDialog', () {

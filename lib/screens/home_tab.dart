@@ -179,9 +179,16 @@ class _HomeTabState extends State<HomeTab> {
     _att.addListener(_onAttChanged);
     SubscriptionGate.readOnly.addListener(_onAttChanged);
     Future.delayed(const Duration(milliseconds: 800), _checkLocation);
+    LocationService.serviceTurnedOn.addListener(_onLocationTurnedOn);
   }
 
   void _onAttChanged() => setState(() {});
+
+  /// Device location just went from off to on (system dialog, quick
+  /// settings): the GPS card would otherwise keep showing "GPS tidak aktif".
+  void _onLocationTurnedOn() {
+    if (mounted && !_checkingLoc) _checkLocation();
+  }
 
   /// Tarik-untuk-refresh: profil (lokasi kerja, rekening), absensi hari ini,
   /// lalu cek ulang lokasi. Best-effort: gagal memuat tidak menampilkan error.
@@ -203,6 +210,7 @@ class _HomeTabState extends State<HomeTab> {
     _workTimer?.cancel();
     _att.removeListener(_onAttChanged);
     SubscriptionGate.readOnly.removeListener(_onAttChanged);
+    LocationService.serviceTurnedOn.removeListener(_onLocationTurnedOn);
     super.dispose();
   }
 
