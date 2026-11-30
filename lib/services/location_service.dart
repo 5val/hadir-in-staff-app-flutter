@@ -112,6 +112,13 @@ class LocationService {
         return const GpsResult.failed(GpsFailure.permissionDenied);
       }
 
+      if (_preferLocationManager) {
+        // The user already declined Google's prompt this session: asking the
+        // fused provider again would pop the same dialog on every resume.
+        final fallback = await _retryWithLocationManager(timeLimit, blockMocked);
+        if (fallback != null) return fallback;
+      }
+
       final position = await Geolocator.getCurrentPosition(
         locationSettings: LocationSettings(
           accuracy: LocationAccuracy.high,
@@ -120,11 +127,41 @@ class LocationService {
       );
       return blockMocked ? guardMocked(position) : GpsResult.success(position);
     } on LocationServiceDisabledException {
-      return const GpsResult.failed(GpsFailure.serviceDisabled);
+      // Android: the fused provider also throws this when the user declines
+      // Google's "Location Accuracy" prompt, even though device location is
+      // ON and a GPS fix exists. Retry once on the platform LocationManager
+      // (GPS only, no Google services) before calling GPS "off".
+      final fallback = await _retryWithLocationManager(timeLimit, blockMocked);
+      if (fallback != null) _preferLocationManager = true;
+      return fallback ?? const GpsResult.failed(GpsFailure.serviceDisabled);
     } on PermissionDeniedException {
       return const GpsResult.failed(GpsFailure.permissionDenied);
     } catch (_) {
       return const GpsResult.failed(GpsFailure.timeout);
+    }
+  }
+
+  /// Set once Google's "Location Accuracy" prompt was declined while device
+  /// location is on; later reads go straight to the LocationManager (until the
+  /// app restarts).
+  static bool _preferLocationManager = false;
+
+  /// Fallback for [current]: null when not Android, location really is off,
+  /// or the LocationManager read fails too (caller then reports serviceDisabled).
+  static Future<GpsResult?> _retryWithLocationManager(Duration timeLimit, bool blockMocked) async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) return null;
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: AndroidSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: timeLimit,
+          forceLocationManager: true,
+        ),
+      );
+      return blockMocked ? guardMocked(position) : GpsResult.success(position);
+    } catch (_) {
+      return null;
     }
   }
 

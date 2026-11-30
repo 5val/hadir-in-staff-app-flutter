@@ -76,6 +76,9 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   CameraController? _cameraCtrl;
   List<CameraDescription> _cameras = [];
   bool _cameraReady = false;
+  /// True while [_initCamera] runs, so a resume during the first init (e.g. the
+  /// camera permission dialog) does not start a second controller.
+  bool _cameraInitInFlight = false;
   bool _cameraError = false;
   String _cameraErrMsg = '';
   XFile? _capturedFile;
@@ -260,14 +263,22 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
       // mengingatkan lagi bila GPS masih mati.
       _gpsDialogShown = false;
       _silentLocationRecheck();
+      // Kamera dilepas saat inactive (lihat di bawah): nyalakan lagi.
+      if (_cameraCtrl == null && !_cameraError) _initCamera();
+      return;
     }
     final ctrl = _cameraCtrl;
     if (ctrl == null || !ctrl.value.isInitialized) return;
     if (state == AppLifecycleState.inactive) {
       _stopImageStream();
+      // Detach before disposing: a system dialog (e.g. Google's location
+      // prompt) makes the app inactive while this screen keeps rebuilding, and
+      // CameraPreview on a disposed controller throws.
+      setState(() {
+        _cameraReady = false;
+        _cameraCtrl = null;
+      });
       ctrl.dispose();
-    } else if (state == AppLifecycleState.resumed) {
-      _initCamera();
     }
   }
 
@@ -292,6 +303,8 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
 
   // ── Inisialisasi kamera depan ───────────────────────────────
   Future<void> _initCamera() async {
+    if (_cameraInitInFlight) return;
+    _cameraInitInFlight = true;
     setState(() {
       _cameraReady = false;
       _cameraError = false;
@@ -337,6 +350,8 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
         _cameraError = true;
         _cameraErrMsg = e.toString();
       });
+    } finally {
+      _cameraInitInFlight = false;
     }
   }
 
