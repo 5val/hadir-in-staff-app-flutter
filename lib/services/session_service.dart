@@ -11,6 +11,8 @@ class SessionService {
   static const _keyEmployeeId    = 'hadir_in_employee_id';
   static const _keyPhone         = 'hadir_in_phone';
   static const _keySessionActive = 'hadir_in_session_active';
+  /// Training/pilot Fase 4b: akun uji coba bersama (banner + Ubah Passcode disembunyikan; server tetap menolak).
+  static const _keyPilot         = 'hadir_in_is_pilot';
   // Kredensial backend (diisi setelah login API berhasil di Tahap 1).
   //
   // Sprint 3 EPIC 5a: token JWT & staffId dipindah ke `flutter_secure_storage`
@@ -54,6 +56,20 @@ class SessionService {
 
   static Future<String?> getToken() async {
     return _secureStorage.read(key: _keyToken);
+  }
+
+  static Future<void> savePilot(bool pilot) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (pilot) {
+      await prefs.setBool(_keyPilot, true);
+    } else {
+      await prefs.remove(_keyPilot);
+    }
+  }
+
+  static Future<bool> isPilot() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool(_keyPilot) ?? false;
   }
 
   static Future<void> saveStaffId(String staffId) async {
@@ -139,6 +155,7 @@ class SessionService {
     await prefs.remove(_keyLoggedIn);
     await prefs.remove(_keyEmployeeId);
     await prefs.remove(_keySessionActive);
+    await prefs.remove(_keyPilot);
     await purgeLegacyCredentials();
     await _secureStorage.delete(key: _keyToken);
     await _secureStorage.delete(key: _keyStaffId);

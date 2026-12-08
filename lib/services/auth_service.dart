@@ -259,6 +259,8 @@ class AuthService {
 
     await SessionService.saveToken(token);
     await SessionService.saveStaffId(staff.id);
+    final staffMap = data['staff'] is Map ? data['staff'] as Map : const {};
+    await SessionService.savePilot(staffMap['isPilot'] == true);
 
     // Daftarkan HP ini sebagai alamat push milik staff yang baru login.
     // TANPA `await`: pendaftarannya murni tambahan dan endpoint-nya bisa saja

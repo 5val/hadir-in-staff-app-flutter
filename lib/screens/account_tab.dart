@@ -38,6 +38,10 @@ class _AccountTabState extends State<AccountTab> {
   /// apa-apa, tidak menampilkan peringatan palsu.
   OnboardingStatus? _docStatus;
 
+  /// Training/pilot Fase 4b: akun uji coba -- Ubah Passcode disembunyikan
+  /// (server juga menolak, 403 PILOT_TERKUNCI).
+  bool _pilot = false;
+
   /// Dokumen yang ditolak HRD dan menunggu revisi.
   List<OnboardingDocument> get _rejectedDocs =>
       _docStatus?.documents.where((d) => d.isRejected).toList() ?? const [];
@@ -53,6 +57,9 @@ class _AccountTabState extends State<AccountTab> {
     _loadSoundNotif();
     _loadNotifEnabled();
     _loadDocStatus();
+    SessionService.isPilot().then((v) {
+      if (mounted && v) setState(() => _pilot = true);
+    });
   }
 
   Future<void> _loadNotifEnabled() async {
@@ -388,9 +395,11 @@ class _AccountTabState extends State<AccountTab> {
                       _MenuItem(
                         icon: Icons.lock_outline_rounded,
                         label: 'Ubah Passcode',
-                        subtitle: 'Ganti passcode pengaman sesi Anda',
+                        subtitle: _pilot
+                            ? 'Tidak tersedia di akun uji coba'
+                            : 'Ganti passcode pengaman sesi Anda',
                         showDivider: false,
-                        onTap: () => _showChangePasscode(),
+                        onTap: _pilot ? () {} : () => _showChangePasscode(),
                       ),
                     ],
                   ),

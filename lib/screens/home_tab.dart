@@ -21,6 +21,7 @@ import '../services/attendance_service.dart';
 import '../services/calendar_service.dart';
 import '../services/profile_service.dart';
 import '../services/subscription_gate.dart';
+import '../widgets/pilot_banner.dart';
 import '../widgets/read_only_banner.dart';
 import '../services/push_notification_service.dart';
 import 'package:geolocator/geolocator.dart' show Position;
@@ -724,6 +725,8 @@ class _HomeTabState extends State<HomeTab> {
                         _buildHeaderInfo(),
                         const SizedBox(height: 8),
                         // Langganan office read_only: absensi & pengajuan mati.
+                        // Training/pilot Fase 4b: akun uji coba bersama.
+                        const PilotBanner(),
                         ReadOnlyBanner(onRefresh: _refresh),
                         // Kerja di hari libur dengan lembur yang sudah disetujui:
                         // jelaskan bahwa seluruh jam dihitung lembur.
