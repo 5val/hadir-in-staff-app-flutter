@@ -6,9 +6,7 @@ import '../widgets/common_widgets.dart';
 import '../services/session_service.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
-import '../services/document_service.dart';
 import 'main_screen.dart';
-import 'onboarding_documents_screen.dart';
 
 enum LoginDestination { landing, leaveRequest }
 
@@ -262,11 +260,13 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  /// Lanjutan setelah token didapat: tentukan layar berikutnya.
+  /// Lanjutan setelah token didapat: masuk ke [MainScreen].
   ///
-  /// Staff yang belum melengkapi dokumen onboarding (pas foto/KTP/BPJS/NPWP)
-  /// diarahkan ke [OnboardingDocumentsScreen] dan belum bisa masuk app.
-  /// Gerbangnya milik server (`GET /onboarding-status`) — app hanya menuruti.
+  /// Semua gerbang awal (persetujuan foto wajah, lalu dokumen onboarding)
+  /// diperiksa di `MainScreen#_hydrateProfile`, satu-satunya pintu ke isi
+  /// app. Dulu layar ini langsung membuka [OnboardingDocumentsScreen] bila
+  /// dokumen belum lengkap; itu melewati gerbang persetujuan (pas foto bisa
+  /// diambil sebelum staf setuju), jadi pemeriksaan duplikat itu dihapus.
   Future<void> _finishLogin(String staffId) async {
     await SessionService.saveSessionWithPhone(
       phone: _phoneCtrl.text.trim(),
@@ -280,23 +280,9 @@ class _LoginScreenState extends State<LoginScreen>
       return;
     }
 
-    bool onboardingDone = true;
-    try {
-      onboardingDone = (await DocumentService.onboardingStatus()).completed;
-    } on ApiException {
-      // Gagal memeriksa status onboarding bukan alasan untuk mengunci staff
-      // di luar app — MainScreen akan memeriksanya lagi.
-      onboardingDone = true;
-    }
-
-    if (!mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(
-        builder: (_) => onboardingDone
-            ? const MainScreen()
-            : const OnboardingDocumentsScreen(),
-      ),
+      MaterialPageRoute(builder: (_) => const MainScreen()),
       (r) => false,
     );
   }

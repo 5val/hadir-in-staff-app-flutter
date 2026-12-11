@@ -8,6 +8,7 @@ import '../services/attendance_provider.dart'; // ← shared state
 import '../services/attendance_service.dart';
 import '../services/profile_service.dart';
 import '../services/document_service.dart';
+import '../services/persetujuan_service.dart';
 import '../services/api_client.dart';
 import '../services/session_service.dart';
 import '../services/calendar_service.dart';
@@ -32,6 +33,7 @@ import 'salary_screen.dart';
 import 'account_tab.dart';
 import 'manager_dashboard_tab.dart';
 import 'onboarding_documents_screen.dart';
+import 'persetujuan_foto_wajah_screen.dart';
 import 'notification_screen.dart';
 
 /// Bottom-nav wrapper — Home | Leave & Time Off | [FAB] | Salary | Account
@@ -73,6 +75,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   /// Gerbang onboarding: true = dokumen wajib belum lengkap, app belum boleh
   /// dibuka. Lihat [_hydrateProfile].
   bool _needsOnboarding = false;
+
+  /// Gerbang persetujuan foto wajah (11 Des 2026): non-null = staf belum
+  /// menyetujui versi teks terbaru, layar persetujuan ditampilkan SEBELUM
+  /// gerbang dokumen onboarding (yang meminta pas foto). Lihat [_hydrateProfile].
+  PersetujuanFotoWajah? _persetujuanDiperlukan;
 
   bool get _isAdmin => AppSession.isAdmin;
 
@@ -397,6 +404,26 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     try {
       await ProfileService.loadAndCache();
 
+      // ── GERBANG PERSETUJUAN FOTO WAJAH (11 Des 2026) ─────────────────
+      //
+      // Foto wajah = data pribadi spesifik (UU PDP), staf wajib setuju dulu
+      // sebelum foto wajah pertamanya (pas foto di dokumen onboarding atau
+      // selfie absen). Diminta sekali; muncul lagi hanya bila server
+      // menaikkan versi teks. Berbeda dari gerbang dokumen di bawah, gagal
+      // memeriksa TIDAK diloloskan: ApiException jatuh ke tampilan error
+      // ("Coba Lagi"/keluar), karena melewatinya berarti foto diambil tanpa
+      // persetujuan. Server hanya mencatat (check-in tidak memeriksanya).
+      final persetujuan = await PersetujuanService.fotoWajah();
+      if (!persetujuan.sudahSetuju) {
+        if (!mounted) return;
+        setState(() {
+          _loadingProfile = false;
+          _persetujuanDiperlukan = persetujuan;
+        });
+        return;
+      }
+      _persetujuanDiperlukan = null;
+
       // ── GERBANG ONBOARDING ───────────────────────────────────────────
       //
       // BUGFIX: gerbang ini dulu HANYA dipasang di login_screen, sehingga
@@ -491,7 +518,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   ///  2. istirahat/absensi yang tidak pernah ditutup (termasuk yang
   ///     terbawa sampai hari berikutnya).
   Future<void> _runAttendanceGuards() async {
-    if (!mounted || _loadingProfile || _needsOnboarding || _isAdmin) return;
+    if (!mounted || _loadingProfile || _needsOnboarding || _persetujuanDiperlukan != null || _isAdmin) return;
 
     // App staff sering dibiarkan terbuka semalaman. Begitu tanggal berganti,
     // status "hari ini libur/boleh absen" milik kemarin harus dibuang dulu
@@ -897,6 +924,20 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Dokumen wajib belum lengkap → app belum boleh dibuka. Ditampilkan
     // sebagai layar, bukan navigasi, supaya tidak ada route MainScreen
     // "setengah terbuka" yang bisa dikembalikan dengan tombol back.
+    // Persetujuan foto wajah dulu, baru dokumen onboarding (pas foto).
+    final persetujuan = _persetujuanDiperlukan;
+    if (persetujuan != null) {
+      return PersetujuanFotoWajahScreen(
+        data: persetujuan,
+        onSetuju: () async {
+          if (!mounted) return;
+          setState(() => _persetujuanDiperlukan = null);
+          await _hydrateProfile();
+        },
+        onKeluar: _logout,
+      );
+    }
+
     if (_needsOnboarding) {
       return const OnboardingDocumentsScreen();
     }
