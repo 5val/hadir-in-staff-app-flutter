@@ -2,7 +2,8 @@
      `package` pada manifest tidak didukung dan sumber kebenarannya adalah
      `namespace` + `applicationId` di android/app/build.gradle.kts
      (com.hadirin.staff). -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
    <!-- Camera permission -->
     <uses-permission android:name="android.permission.CAMERA"/>
@@ -22,6 +23,7 @@
 
     <!-- Media / Gallery write -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        tools:replace="android:maxSdkVersion"
         android:maxSdkVersion="29"/>
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
 
