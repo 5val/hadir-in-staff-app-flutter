@@ -5,6 +5,11 @@ import 'push_notification_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import 'subscription_gate.dart';
+import 'offline/offline_cache.dart';
+import 'offline/offline_device.dart';
+import 'offline/offline_passcode.dart';
+import 'offline/offline_queue.dart';
+import 'offline/time_anchor.dart';
 
 class SessionService {
   static const _keyLoggedIn      = 'hadir_in_logged_in';
@@ -135,7 +140,12 @@ class SessionService {
   /// SATU-SATUNYA rutin logout (F2): semua pintu keluar (tab Akun, layar
   /// Passcode, layar Onboarding, MainScreen) memanggil ini, jadi tidak ada
   /// jalur yang lupa membersihkan data staff sebelumnya.
-  static Future<void> clearSession() async {
+  ///
+  /// [keepOffline] (sesi berakhir 401, BUKAN logout sengaja): antrean absen
+  /// offline, kunci perangkat, dan jangkar waktu DIPERTAHANKAN supaya absen
+  /// yang belum terkirim tidak hilang -- terkirim setelah staff masuk lagi.
+  /// Logout sengaja menghapus semuanya.
+  static Future<void> clearSession({bool keepOffline = false}) async {
     // WAJIB duluan, selagi JWT masih ada: endpoint pencabutannya ber-auth.
     // Kalau dilewatkan, notifikasi pribadi staff ini tetap mendarat di HP
     // sampai ada staff lain yang login dan mengambil alih tokennya.
@@ -149,6 +159,20 @@ class SessionService {
     } catch (_) {}
     try {
       await NotificationCenter.reset();
+    } catch (_) {}
+
+    // Data offline (Sprint 7). Verifikator passcode lokal SELALU dihapus.
+    try {
+      final staffId = await getStaffId();
+      await OfflinePasscode.clear();
+      if (!keepOffline) {
+        if (staffId != null) {
+          await OfflineQueue.instance.clearFor(staffId);
+          await OfflineCache.clearFor(staffId);
+        }
+        await OfflineDevice.clearKey();
+        await TimeAnchorStore.clear();
+      }
     } catch (_) {}
 
     final prefs = await SharedPreferences.getInstance();

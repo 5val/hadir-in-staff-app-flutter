@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 import '../services/attendance_provider.dart';
@@ -160,7 +159,7 @@ class _OfflineSyncGateState extends State<OfflineSyncGate> {
                               size: 52, color: AppColors.slate400),
                         const SizedBox(height: 18),
                         Text(_failed ? 'Belum bisa sinkron' : 'Menyinkronkan…',
-                            style: GoogleFonts.inter(
+                            style: TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w800)),
                         const SizedBox(height: 8),
                         Text(
@@ -168,7 +167,7 @@ class _OfflineSyncGateState extends State<OfflineSyncGate> {
                               ? (_svc.lastError ?? 'Absen Anda masih tersimpan di HP.')
                               : 'Mengirim ${_svc.done} dari ${_svc.total} absen',
                           textAlign: TextAlign.center,
-                          style: GoogleFonts.inter(
+                          style: TextStyle(
                               fontSize: 13, color: AppColors.slate600),
                         ),
                         if (!_failed && _svc.total > 0) ...[
@@ -242,12 +241,12 @@ class OfflineStatusBanner extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text('${pending.length} absen belum terkirim',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                             fontSize: 13, fontWeight: FontWeight.w700)),
                   ),
                   if (svc.syncing)
                     Text('Menyinkronkan…',
-                        style: GoogleFonts.inter(fontSize: 12))
+                        style: TextStyle(fontSize: 12))
                   else
                     TextButton(
                         onPressed: () => svc.syncNow(),
@@ -258,7 +257,7 @@ class OfflineStatusBanner extends StatelessWidget {
                     padding: const EdgeInsets.only(left: 26, top: 2),
                     child: Text(
                         '${OfflineSyncService.labelFor(e)} · belum terkirim',
-                        style: GoogleFonts.inter(
+                        style: TextStyle(
                             fontSize: 12, color: AppColors.slate600)),
                   ),
               ],
@@ -266,7 +265,7 @@ class OfflineStatusBanner extends StatelessWidget {
                 Padding(
                   padding: EdgeInsets.only(top: pending.isEmpty ? 0 : 6),
                   child: Text('Terakhir sinkron: ${formatWaktu(last)}',
-                      style: GoogleFonts.inter(
+                      style: TextStyle(
                           fontSize: 11, color: AppColors.slate400)),
                 ),
             ],

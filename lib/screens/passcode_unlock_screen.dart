@@ -5,6 +5,9 @@ import '../theme/app_theme.dart';
 import '../services/session_service.dart';
 import '../services/auth_service.dart';
 import '../services/api_client.dart';
+import '../services/attendance_service.dart';
+import '../services/offline/offline_passcode.dart';
+import '../services/offline/offline_session.dart';
 import 'main_screen.dart';
 import 'login_screen.dart';
 
@@ -259,6 +262,12 @@ class _PasscodeUnlockScreenState extends State<PasscodeUnlockScreen>
       );
     } on ApiException catch (e) {
       if (!mounted) return;
+      // Sprint 7: server tidak terjangkau -> coba buka kunci lewat verifikator
+      // lokal (hanya bila absen offline diizinkan untuk staff ini).
+      if (e.isNetworkError) {
+        final handled = await _tryOfflineUnlock(e);
+        if (handled || !mounted) return;
+      }
       _shakeCtrl.forward(from: 0.0);
       setState(() {
         _isLoading = false;
@@ -266,6 +275,52 @@ class _PasscodeUnlockScreenState extends State<PasscodeUnlockScreen>
         _errorMessage = e.message;
       });
     }
+  }
+
+  /// Buka kunci tanpa sinyal. true = sudah ditangani (berhasil pindah layar
+  /// atau pesan galat sudah ditampilkan); false = tidak berlaku, pakai galat
+  /// jaringan biasa.
+  Future<bool> _tryOfflineUnlock(ApiException network) async {
+    final staffId = await SessionService.getStaffId();
+    if (staffId == null || staffId.isEmpty) return false;
+    final policy = await AttendanceService.cachedPolicy(staffId);
+    if (policy == null || !policy.izinkanOffline) return false;
+    if (!await OfflinePasscode.hasVerifier(staffId)) return false;
+    if (!mounted) return true;
+
+    void fail(String msg) {
+      _shakeCtrl.forward(from: 0.0);
+      setState(() {
+        _isLoading = false;
+        _enteredCode = "";
+        _errorMessage = msg;
+      });
+    }
+
+    if (!await OfflineSession.tokenStillValid(await SessionService.getToken())) {
+      fail('Sesi Anda sudah berakhir. Hubungkan HP ke internet untuk masuk lagi.');
+      return true;
+    }
+    final r = await OfflinePasscode.verify(staffId, _enteredCode);
+    if (!mounted) return true;
+    switch (r.status) {
+      case OfflineUnlockStatus.ok:
+        await SessionService.setSessionActive(true);
+        if (!mounted) return true;
+        setState(() => _isLoading = false);
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (_) => const MainScreen()),
+          (route) => false,
+        );
+      case OfflineUnlockStatus.wrong:
+        fail('Passcode salah. Sisa percobaan: ${r.attemptsLeft}.');
+      case OfflineUnlockStatus.mustGoOnline:
+        fail('Terlalu banyak salah. Hubungkan HP ke internet untuk membuka.');
+      case OfflineUnlockStatus.noVerifier:
+        return false;
+    }
+    return true;
   }
 
   /// Kirim (atau kirim ulang) OTP pemulihan ke email staff — endpoint OTP

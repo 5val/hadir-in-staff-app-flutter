@@ -30,6 +30,7 @@ import 'break_screen.dart';
 import 'notification_screen.dart';
 import 'history_screen.dart';
 import 'main_screen.dart';
+import '../widgets/offline_sync_overlay.dart';
 import 'all_attendance_history_screen.dart';
 import 'rekening_screen.dart';
 
@@ -437,8 +438,9 @@ class _HomeTabState extends State<HomeTab> {
     final result = entry.camera;
     final pos = entry.position;
 
+    AttendanceSubmitResult r;
     try {
-      await _att.checkInRemote(
+      r = await _att.checkInRemote(
         fotoPath: entry.fotoPath,
         latitude: pos?.latitude,
         longitude: pos?.longitude,
@@ -459,7 +461,9 @@ class _HomeTabState extends State<HomeTab> {
       _checkInLocation = _att.today?.locationLabel ?? _officeAddress;
       _checkInDisplayTime = _att.checkInTime ?? DateTime.now();
     });
-    _showSnackbar('Absen masuk berhasil! Selamat bekerja 💪');
+    _showSnackbar(r == AttendanceSubmitResult.queued
+        ? 'Absen masuk tersimpan (offline). Akan terkirim saat ada sinyal.'
+        : 'Absen masuk berhasil! Selamat bekerja 💪');
     _checkLocation();
   }
 
@@ -513,9 +517,11 @@ class _HomeTabState extends State<HomeTab> {
       return;
     }
     try {
-      await _att.startBreakRemote();
+      final r = await _att.startBreakRemote();
       if (!mounted) return;
-      _showSnackbar('Istirahat dimulai, jangan lupa kembali!');
+      _showSnackbar(r == AttendanceSubmitResult.queued
+          ? 'Mulai istirahat tersimpan (offline). Akan terkirim saat ada sinyal.'
+          : 'Istirahat dimulai, jangan lupa kembali!');
     } on ApiException catch (e) {
       if (!mounted) return;
       _showSnackbar(e.message, color: AppColors.danger);
@@ -727,6 +733,7 @@ class _HomeTabState extends State<HomeTab> {
                         // Langganan office read_only: absensi & pengajuan mati.
                         // Training/pilot Fase 4b: akun uji coba bersama.
                         const PilotBanner(),
+                        OfflineStatusBanner(attendance: _att),
                         ReadOnlyBanner(onRefresh: _refresh),
                         // Kerja di hari libur dengan lembur yang sudah disetujui:
                         // jelaskan bahwa seluruh jam dihitung lembur.

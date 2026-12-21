@@ -22,7 +22,8 @@ class SessionExpiry {
       GlobalKey<ScaffoldMessengerState>();
 
   /// Dapat diganti di test.
-  static Future<void> Function() logout = SessionService.clearSession;
+  static Future<void> Function() logout =
+      () => SessionService.clearSession(keepOffline: true);
   static Future<String?> Function() readToken = SessionService.getToken;
   static void Function() navigateToLogin = _defaultNavigateToLogin;
 

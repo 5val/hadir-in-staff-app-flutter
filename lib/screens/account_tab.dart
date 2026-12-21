@@ -1,3 +1,4 @@
+import '../services/offline/offline_queue.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/src/scheduler/binding.dart';
@@ -147,12 +148,19 @@ class _AccountTabState extends State<AccountTab> {
   }
 
   Future<void> _logout() async {
+    final staffId = await SessionService.getStaffId();
+    final pending = staffId == null ? 0 : OfflineQueue.instance.countFor(staffId);
+    if (!mounted) return;
     final ok = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Keluar dari Akun?'),
         content:
-            Text('Anda perlu masuk ulang lain kali.', style: AppText.body2),
+            Text(
+                pending > 0
+                    ? 'Ada $pending absen belum terkirim. Jika Anda keluar, absen itu akan hilang. Hubungkan HP ke internet dulu agar terkirim.\n\nAnda perlu masuk ulang lain kali.'
+                    : 'Anda perlu masuk ulang lain kali.',
+                style: AppText.body2),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

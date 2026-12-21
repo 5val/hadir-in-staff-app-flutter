@@ -19,6 +19,10 @@ import '../services/push_notification_service.dart';
 import '../services/fcm_service.dart';
 import '../services/subscription_gate.dart';
 import '../services/location_service.dart';
+import '../services/offline/offline_cache.dart';
+import '../services/offline/offline_sync.dart';
+import '../services/offline/time_anchor.dart';
+import '../widgets/offline_sync_overlay.dart';
 import '../widgets/location_off_dialog.dart';
 import '../widgets/read_only_banner.dart';
 import '../widgets/staff_log_dialog.dart';
@@ -82,6 +86,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   PersetujuanFotoWajah? _persetujuanDiperlukan;
 
   bool get _isAdmin => AppSession.isAdmin;
+
+  /// Sprint 7: app dibuka tanpa sinyal dengan data tersimpan (profil, kalender).
+  bool _offlineStart = false;
+  Timer? _offlineTimer;
 
   // ── Notifikasi: polling + candy-bar banner (2026-09-07, Fase 6 PHASE 1) ──
   //
@@ -255,7 +263,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance
         .addPostFrameCallback((_) => _warnIfLocationOff());
 
+    // Sprint 7: kirim ulang antrean offline begitu server terjangkau lagi
+    // (tiap request sukses), tiap 30 dtk selagi app terbuka, dan saat resume.
+    ApiClient.onServerReachable = OfflineSyncService.instance.kick;
+    _offlineTimer = Timer.periodic(
+        const Duration(seconds: 30), (_) => OfflineSyncService.instance.kick());
+    OfflineSyncService.instance.loadLastSync();
+
     _hydrateProfile();
+  }
+
+  /// Perbarui jangkar waktu (`GET /mobile/time`) selagi online. Best-effort.
+  Future<void> _refreshAnchor() async {
+    try {
+      final res = await ApiClient.instance
+          .get('/mobile/time', timeout: const Duration(seconds: 8));
+      await TimeAnchorStore.recordFromResponse(res.asMap);
+    } catch (_) {}
   }
 
   void _onSubscriptionChanged() {
@@ -327,7 +351,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   Future<void> _loadWorkCalendar() async {
     try {
       // joinDate datang dari profil (sudah dimuat sebelum kalender).
-      final calendar = (await CalendarService.load())
+      final calendar = (await CalendarService.loadOrCached())
           .withJoinDate(AppSession.staff?.joinDate);
       AppCalendar.set(calendar);
       AttendanceRules.hydrateFromShift(
@@ -376,6 +400,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _refreshSubscription();
     _runAttendanceGuards();
     _warnIfLocationOff();
+    OfflineSyncService.instance.kick();
+    _refreshAnchor();
   }
 
   /// B6b: layanan lokasi (GPS) mati -> dialog peringatan; OK memunculkan dialog
@@ -402,7 +428,18 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       _profileError = null;
     });
     try {
-      await ProfileService.loadAndCache();
+      _offlineStart = false;
+      try {
+        await ProfileService.loadAndCache();
+      } on ApiException catch (e) {
+        // Sprint 7: tanpa sinyal tetapi absen offline diizinkan dan ada data
+        // tersimpan -> buka app dari salinan terakhir.
+        if (e.isNetworkError && await ProfileService.loadCachedForOffline()) {
+          _offlineStart = true;
+        } else {
+          rethrow;
+        }
+      }
 
       // ── GERBANG PERSETUJUAN FOTO WAJAH (11 Des 2026) ─────────────────
       //
@@ -413,8 +450,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       // memeriksa TIDAK diloloskan: ApiException jatuh ke tampilan error
       // ("Coba Lagi"/keluar), karena melewatinya berarti foto diambil tanpa
       // persetujuan. Server hanya mencatat (check-in tidak memeriksanya).
-      final persetujuan = await PersetujuanService.fotoWajah();
-      if (!persetujuan.sudahSetuju) {
+      final persetujuan = _offlineStart
+          ? null
+          : await PersetujuanService.fotoWajah();
+      if (persetujuan != null && !persetujuan.sudahSetuju) {
         if (!mounted) return;
         setState(() {
           _loadingProfile = false;
@@ -423,6 +462,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         return;
       }
       _persetujuanDiperlukan = null;
+      if (persetujuan != null && AppSession.staff != null) {
+        OfflineCache.savePersetujuanOk(AppSession.staff!.id, true);
+      }
 
       // ── GERBANG ONBOARDING ───────────────────────────────────────────
       //
@@ -467,11 +509,23 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       AttendanceRules.hydrateMaxLembur(AppSession.staff?.maxExtraHour);
 
       // Sinkronkan status absensi hari ini (best-effort, tidak memblokir).
+      final staffId = AppSession.staff?.id;
+      if (staffId != null) await _attendance.attachOffline(staffId);
       try {
         final today = await AttendanceService.today();
         _attendance.hydrateFromToday(today);
         _hydrateCheckoutSnapshot(today);
-      } catch (_) {}
+      } catch (_) {
+        final cached = await AttendanceService.cachedToday();
+        if (cached.found) {
+          _attendance.hydrateFromToday(cached.record);
+          _hydrateCheckoutSnapshot(cached.record);
+        }
+      }
+      if (!_offlineStart) {
+        OfflineSyncService.instance.kick();
+        _refreshAnchor();
+      }
 
       if (!mounted) return;
       setState(() => _loadingProfile = false);
@@ -737,6 +791,10 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   void dispose() {
     _notifPollTimer?.cancel();
     _guardTimer?.cancel();
+    _offlineTimer?.cancel();
+    if (ApiClient.onServerReachable == OfflineSyncService.instance.kick) {
+      ApiClient.onServerReachable = null;
+    }
     SubscriptionGate.readOnly.removeListener(_onSubscriptionChanged);
     WidgetsBinding.instance.removeObserver(this);
     PushNotificationService.onNotificationTap = null;
@@ -789,7 +847,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // Simpan ke backend sesuai aksi.
     try {
       if (result.actionType == CameraActionType.checkIn) {
-        await _attendance.checkInRemote(
+        final r = await _attendance.checkInRemote(
           fotoPath: entry.fotoPath,
           latitude: pos?.latitude,
           longitude: pos?.longitude,
@@ -798,9 +856,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           liveness: entry.liveness,
         );
         if (!mounted) return;
-        _showSuccessSnackbar('Absen masuk berhasil! Selamat bekerja 💪');
+        _showSuccessSnackbar(r == AttendanceSubmitResult.queued
+            ? 'Absen masuk tersimpan (offline). Akan terkirim saat ada sinyal.'
+            : 'Absen masuk berhasil! Selamat bekerja 💪');
       } else {
-        await _attendance.checkOutRemote(
+        final r = await _attendance.checkOutRemote(
           fotoPath: entry.fotoPath,
           latitude: pos?.latitude,
           longitude: pos?.longitude,
@@ -810,6 +870,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         );
         if (!mounted) return;
         final uangMakan = _attendance.uangMakan;
+        if (r == AttendanceSubmitResult.queued) {
+          _showSuccessSnackbar(
+              'Absen pulang tersimpan (offline). Akan terkirim saat ada sinyal.');
+          return;
+        }
         _showSuccessSnackbar(uangMakan > 0
             ? 'Absen pulang berhasil! Uang makan hari ini didapat 🌙'
             : 'Absen pulang berhasil! Istirahat yang baik 🌙');
@@ -864,8 +929,13 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     );
     if (!mounted || ok != true) return;
     try {
-      await _attendance.endBreakRemote();
+      final r = await _attendance.endBreakRemote();
       if (!mounted) return;
+      if (r == AttendanceSubmitResult.queued) {
+        _showSuccessSnackbar(
+            'Selesai istirahat tersimpan (offline). Akan terkirim saat ada sinyal.');
+        return;
+      }
       _showSuccessSnackbar(
           'Selamat bekerja kembali! Total istirahat ${_attendance.breakMinutes} menit 💪');
     } on ApiException catch (e) {
@@ -947,8 +1017,9 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       return _buildAdminLayout();
     }
 
-    // Staff / Supervisor: tampilan normal
-    return _buildStaffLayout();
+    // Staff / Supervisor: tampilan normal. Sprint 7: layar "Menyinkronkan…"
+    // menutup app selagi antrean absen offline dikirim saat app dibuka.
+    return OfflineSyncGate(child: _buildStaffLayout());
   }
 
   // ── Admin Layout (hanya 2 tab, no FAB) ───────────────────────

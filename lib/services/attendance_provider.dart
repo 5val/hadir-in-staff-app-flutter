@@ -6,8 +6,14 @@ import '../models/models.dart';
 import 'api_client.dart';
 import 'attendance_service.dart';
 import 'liveness_challenge.dart';
+import 'offline/offline_attendance.dart';
+import 'offline/offline_overlay.dart';
+import 'offline/offline_queue.dart';
+import 'offline/offline_sync.dart';
 import 'session_service.dart';
 import 'calendar_service.dart';
+
+export 'offline/offline_attendance.dart' show AttendanceSubmitResult;
 
 /// Status kehadiran karyawan hari ini
 enum AttendanceProviderStatus {
@@ -574,8 +580,19 @@ class AttendanceProvider extends ChangeNotifier {
   DateTime? _checkInTime;
   DateTime? _checkOutTime;
 
-  /// Record hari ini apa adanya dari server (null bila belum absen).
+  /// Record hari ini yang DITAMPILKAN: dari server + absen offline yang masih
+  /// di antrean (null bila belum absen).
   AttendanceRecord? _today;
+
+  /// Record hari ini apa adanya dari server (tanpa antrean offline).
+  AttendanceRecord? _serverToday;
+
+  // ── Absen offline (Sprint 7): kejadian di antrean milik staff ini ──
+  String? _offlineStaffId;
+  List<QueuedEvent> _pending = const [];
+
+  /// Absen offline yang belum terkirim, terurut.
+  List<QueuedEvent> get pendingEvents => _pending;
 
   AttendanceProviderStatus get status => _status;
   DateTime? get checkInTime => _checkInTime;
@@ -660,7 +677,58 @@ class AttendanceProvider extends ChangeNotifier {
     _checkInTime = null;
     _checkOutTime = null;
     _today = null;
+    _serverToday = null;
     notifyListeners();
+  }
+
+  // ── Antrean offline ──────────────────────────────────────────────
+
+  /// Mulai mengikuti antrean offline milik [staffId]: status hari ini
+  /// mencerminkan absen yang belum terkirim, dan dimuat ulang dari server
+  /// setelah sinkron.
+  Future<void> attachOffline(String staffId) async {
+    _offlineStaffId = staffId;
+    await OfflineQueue.instance.load();
+    OfflineQueue.instance.addListener(_onQueueChanged);
+    OfflineSyncService.instance.syncedTick.addListener(_onSynced);
+    _reloadPending();
+  }
+
+  void detachOffline() {
+    OfflineQueue.instance.removeListener(_onQueueChanged);
+    OfflineSyncService.instance.syncedTick.removeListener(_onSynced);
+    _offlineStaffId = null;
+  }
+
+  void _reloadPending() {
+    final id = _offlineStaffId;
+    _pending = id == null ? const [] : OfflineQueue.instance.eventsFor(id);
+    _applyToday(applyPendingEvents(_serverToday, _pending));
+  }
+
+  void _onQueueChanged() {
+    // Saat sinkron berjalan, antrean mengecil satu per satu sementara record
+    // server belum dimuat ulang: tunggu [_onSynced] supaya status tidak
+    // sempat mundur.
+    if (OfflineSyncService.instance.syncing) return;
+    _reloadPending();
+  }
+
+  Future<void> _onSynced() async {
+    try {
+      await refreshToday();
+    } catch (_) {
+      _reloadPending();
+    }
+    // Antrean bisa berubah tanpa refreshToday (gagal jaringan): pastikan daftar
+    // pending terbaru dipakai.
+    _reloadPending();
+  }
+
+  @override
+  void dispose() {
+    detachOffline();
+    super.dispose();
   }
 
   // ── Integrasi backend ─────────────────────────────────────────────
@@ -668,7 +736,12 @@ class AttendanceProvider extends ChangeNotifier {
   /// Sinkronkan seluruh state dari record absensi hari ini (backend).
   /// Satu-satunya tempat status diturunkan — tidak ada jalur lain yang
   /// menetapkan status "dari tebakan app".
-  void hydrateFromToday(AttendanceRecord? rec) {
+  void hydrateFromToday(AttendanceRecord? serverRec) {
+    _serverToday = serverRec;
+    _applyToday(applyPendingEvents(serverRec, _pending));
+  }
+
+  void _applyToday(AttendanceRecord? rec) {
     _today = rec;
     if (rec == null) {
       _status = AttendanceProviderStatus.notCheckedIn;
@@ -718,7 +791,9 @@ class AttendanceProvider extends ChangeNotifier {
                 wajibGps: p.wajibGps,
                 cekRadius: p.cekRadius,
                 deteksiMockGps: p.deteksiMockGps,
-                wajibLiveness: true));
+                wajibLiveness: true,
+                izinkanOffline: p.izinkanOffline,
+                batasOfflineHari: p.batasOfflineHari));
       }
     }
     return ApiException(
@@ -726,9 +801,40 @@ class AttendanceProvider extends ChangeNotifier {
         '(kedip lalu toleh). Silakan tekan absen lagi.');
   }
 
+  /// Saat server tidak terjangkau dan kebijakan mengizinkan absen offline,
+  /// kejadian masuk antrean dan state langsung mencerminkannya
+  /// ([AttendanceSubmitResult.queued]). Pengecekan lokal yang gagal melempar
+  /// [ApiException] berisi alasannya (sama seperti penolakan server).
+  Future<AttendanceSubmitResult> _queueOrThrow(
+    ApiException cause, {
+    required String jenis,
+    String? fotoPath,
+    double? latitude,
+    double? longitude,
+    double? accuracy,
+    bool? lokasiPalsu,
+    LivenessReport? liveness,
+  }) async {
+    if (!cause.isNetworkError) throw await _explainPolicyError(cause);
+    final queued = await OfflineAttendance.tryQueue(
+      jenis: jenis,
+      status: _status,
+      fotoPath: fotoPath,
+      latitude: latitude,
+      longitude: longitude,
+      accuracy: accuracy,
+      lokasiPalsu: lokasiPalsu ?? false,
+      liveness: liveness?.toJson(),
+    );
+    if (queued == null) throw cause;
+    _offlineStaffId ??= queued.staffId;
+    _reloadPending();
+    return AttendanceSubmitResult.queued;
+  }
+
   /// Check-in ke backend lalu update state. Melempar [ApiException] bila gagal
   /// — termasuk saat koordinat GPS berada di luar radius lokasi kerja.
-  Future<void> checkInRemote({
+  Future<AttendanceSubmitResult> checkInRemote({
     String? fotoPath,
     double? latitude,
     double? longitude,
@@ -747,13 +853,21 @@ class AttendanceProvider extends ChangeNotifier {
         liveness: liveness,
       );
     } on ApiException catch (e) {
-      throw await _explainPolicyError(e);
+      return _queueOrThrow(e,
+          jenis: QueuedEvent.jenisMasuk,
+          fotoPath: fotoPath,
+          latitude: latitude,
+          longitude: longitude,
+          accuracy: accuracy,
+          lokasiPalsu: lokasiPalsu,
+          liveness: liveness);
     }
     hydrateFromToday(rec);
+    return AttendanceSubmitResult.sent;
   }
 
   /// Check-out ke backend lalu update state.
-  Future<void> checkOutRemote({
+  Future<AttendanceSubmitResult> checkOutRemote({
     String? fotoPath,
     double? latitude,
     double? longitude,
@@ -772,19 +886,37 @@ class AttendanceProvider extends ChangeNotifier {
         liveness: liveness,
       );
     } on ApiException catch (e) {
-      throw await _explainPolicyError(e);
+      return _queueOrThrow(e,
+          jenis: QueuedEvent.jenisPulang,
+          fotoPath: fotoPath,
+          latitude: latitude,
+          longitude: longitude,
+          accuracy: accuracy,
+          lokasiPalsu: lokasiPalsu,
+          liveness: liveness);
     }
     hydrateFromToday(rec);
+    return AttendanceSubmitResult.sent;
   }
 
   /// Mulai istirahat (tercatat di DB, bukan hanya di memori app).
-  Future<void> startBreakRemote() async {
-    hydrateFromToday(await AttendanceService.breakIn());
+  Future<AttendanceSubmitResult> startBreakRemote() async {
+    try {
+      hydrateFromToday(await AttendanceService.breakIn());
+      return AttendanceSubmitResult.sent;
+    } on ApiException catch (e) {
+      return _queueOrThrow(e, jenis: QueuedEvent.jenisMulaiIstirahat);
+    }
   }
 
   /// Selesai istirahat — server menghitung & menambah `breakDurasi`.
-  Future<void> endBreakRemote() async {
-    hydrateFromToday(await AttendanceService.breakOut());
+  Future<AttendanceSubmitResult> endBreakRemote() async {
+    try {
+      hydrateFromToday(await AttendanceService.breakOut());
+      return AttendanceSubmitResult.sent;
+    } on ApiException catch (e) {
+      return _queueOrThrow(e, jenis: QueuedEvent.jenisSelesaiIstirahat);
+    }
   }
 
   // ── Sesi yang belum ditutup (lupa break-out / lupa check-out) ────────

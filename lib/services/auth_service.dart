@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'api_client.dart';
 import 'fcm_service.dart';
+import 'offline/offline_device.dart';
+import 'offline/offline_passcode.dart';
+import 'offline/offline_storage.dart';
 import 'session_service.dart';
 
 /// Hasil permintaan OTP (langkah pertama login).
@@ -128,12 +131,19 @@ class AuthService {
     required String phone,
     required String passcode,
   }) async {
+    final deviceId = await OfflineDevice.deviceId();
     final res = await ApiClient.instance.post(
       '/mobile/auth/staff/login-passcode',
-      body: {'phone': phone, 'passcode': passcode},
+      body: {
+        'phone': phone,
+        'passcode': passcode,
+        if (deviceId != null) 'deviceId': deviceId,
+      },
       auth: false,
     );
     final result = await _persistLogin(res.asMap);
+    // Verifikator lokal untuk buka kunci tanpa sinyal (Sprint 7).
+    fireAndForget(() => OfflinePasscode.store(result.staff.id, passcode));
     return result.staff;
   }
 
@@ -179,6 +189,11 @@ class AuthService {
     if (newToken.isNotEmpty) {
       await SessionService.saveToken(newToken);
     }
+    // Passcode baru -> verifikator lokal ikut diperbarui (Sprint 7).
+    fireAndForget(() async {
+      final id = await SessionService.getStaffId();
+      if (id != null && id.isNotEmpty) await OfflinePasscode.store(id, passcode);
+    });
   }
 
   /// Langkah 1 (alur staff baru / lupa passcode) — minta OTP via email.
@@ -234,9 +249,14 @@ class AuthService {
     required String phone,
     required String code,
   }) async {
+    final deviceId = await OfflineDevice.deviceId();
     final res = await ApiClient.instance.post(
       '/mobile/auth/staff/verify-otp',
-      body: {'phone': phone, 'code': code},
+      body: {
+        'phone': phone,
+        'code': code,
+        if (deviceId != null) 'deviceId': deviceId,
+      },
       auth: false,
     );
     return _persistLogin(res.asMap);
@@ -261,6 +281,9 @@ class AuthService {
     await SessionService.saveStaffId(staff.id);
     final staffMap = data['staff'] is Map ? data['staff'] as Map : const {};
     await SessionService.savePilot(staffMap['isPilot'] == true);
+
+    // Sprint 7: kunci per HP + jangkar waktu untuk absen offline (best-effort).
+    await OfflineDevice.recordLogin(data);
 
     // Daftarkan HP ini sebagai alamat push milik staff yang baru login.
     // TANPA `await`: pendaftarannya murni tambahan dan endpoint-nya bisa saja

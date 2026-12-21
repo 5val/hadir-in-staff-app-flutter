@@ -8,6 +8,11 @@ import '../models/attendance_policy.dart';
 import '../models/models.dart';
 import 'api_client.dart';
 import 'liveness_challenge.dart';
+import 'offline/offline_cache.dart';
+import 'offline/offline_storage.dart';
+import 'offline/offline_sync.dart';
+import 'offline/photo_compressor.dart';
+import 'offline/time_anchor.dart';
 import 'session_service.dart';
 
 /// Panggilan backend untuk absensi staff yang sedang login.
@@ -23,12 +28,45 @@ class AttendanceService {
     return id;
   }
 
+  /// Id staff yang login, atau null (tidak melempar).
+  static Future<String?> currentStaffIdOrNull() async {
+    final id = await SessionService.getStaffId();
+    return (id == null || id.isEmpty) ? null : id;
+  }
+
+  /// Kebijakan tersimpan dari sesi sebelumnya (tanpa jaringan), atau null.
+  static Future<AttendancePolicy?> cachedPolicy(String staffId) async {
+    final m = await OfflineCache.loadPolicy(staffId);
+    return m == null ? null : AttendancePolicy.fromApi(m);
+  }
+
+  /// Batas tunggu mengirim absen: lebih lama dari ini dianggap tidak ada
+  /// sinyal (Sprint 7: absen offline masuk antrean).
+  static const Duration submitTimeout = Duration(seconds: 8);
+
   /// GET today — mengembalikan record hari ini, atau null bila belum absen.
+  /// Jawaban server disalin untuk dipakai saat tanpa sinyal.
   static Future<AttendanceRecord?> today() async {
     final id = await _staffId();
     final res = await ApiClient.instance.get('/mobile/staff/$id/attendance/today');
+    final raw = res.data is Map ? res.asMap : null;
+    fireAndForget(() => OfflineCache.saveToday(id, raw));
+    fireAndForget(() => OfflineSyncService.instance.markSyncedIfIdle());
     if (res.data == null) return null;
     return AttendanceRecord.fromApi(res.asMap);
+  }
+
+  /// Absensi hari ini dari salinan terakhir (tanpa sinyal). `found` false =
+  /// tidak ada salinan yang berlaku untuk hari ini.
+  static Future<({bool found, AttendanceRecord? record})> cachedToday() async {
+    final id = await currentStaffIdOrNull();
+    if (id == null) return (found: false, record: null);
+    final c = await OfflineCache.loadToday(id);
+    if (!c.found) return (found: false, record: null);
+    return (
+      found: true,
+      record: c.data == null ? null : AttendanceRecord.fromApi(c.data!)
+    );
   }
 
   /// Baca file foto lalu ubah ke base64 agar backend bisa mengunggahnya ke
@@ -40,7 +78,7 @@ class AttendanceService {
   /// admin mana pun, dan hilang total begitu app di-install ulang.
   static Future<String?> _encodePhoto(String? path) async {
     if (path == null || path.isEmpty) return null;
-    final file = File(path);
+    final file = File(await PhotoCompressor.forUpload(path));
     if (!await file.exists()) return null;
     return base64Encode(await file.readAsBytes());
   }
@@ -62,10 +100,23 @@ class AttendanceService {
     } catch (_) {
       return AttendancePolicy.strictDefault;
     }
+    // Salinan tersimpan dari sesi sebelumnya (cache memori kosong setelah app
+    // dimulai ulang) supaya kebijakan -- termasuk izin absen offline -- tetap
+    // diketahui tanpa sinyal.
+    if (AttendancePolicyCache.peek(id) == null) {
+      final saved = await OfflineCache.loadPolicy(id);
+      if (saved != null) {
+        AttendancePolicyCache.put(id, AttendancePolicy.fromApi(saved));
+      }
+    }
     return AttendancePolicyCache.resolve(id, () async {
-      final res = await ApiClient.instance
-          .get('/mobile/staff/$id/attendance/policy');
-      return AttendancePolicy.fromApi(res.asMap);
+      final res = await ApiClient.instance.get(
+          '/mobile/staff/$id/attendance/policy',
+          timeout: submitTimeout);
+      final raw = res.asMap;
+      fireAndForget(() => OfflineCache.savePolicy(id, raw));
+      fireAndForget(() => TimeAnchorStore.recordFromResponse(raw));
+      return AttendancePolicy.fromApi(raw);
     });
   }
 
@@ -127,6 +178,7 @@ class AttendanceService {
 
     final res = await ApiClient.instance.post(
       '/mobile/staff/$id/attendance/check-in',
+      timeout: submitTimeout,
       body: buildCheckBody(
         isCheckIn: true,
         fotoBase64: foto,
@@ -159,6 +211,7 @@ class AttendanceService {
 
     final res = await ApiClient.instance.post(
       '/mobile/staff/$id/attendance/check-out',
+      timeout: submitTimeout,
       body: buildCheckBody(
         isCheckIn: false,
         fotoBase64: foto,
@@ -177,7 +230,9 @@ class AttendanceService {
   /// Mulai istirahat. Server yang mencatat waktunya.
   static Future<AttendanceRecord> breakIn() async {
     final id = await _staffId();
-    final res = await ApiClient.instance.post('/mobile/staff/$id/attendance/break-in');
+    final res = await ApiClient.instance.post(
+        '/mobile/staff/$id/attendance/break-in',
+        timeout: submitTimeout);
     return AttendanceRecord.fromApi(res.asMap);
   }
 
@@ -185,7 +240,9 @@ class AttendanceService {
   /// `Attendance.breakDurasi` (akumulatif bila istirahat lebih dari sekali).
   static Future<AttendanceRecord> breakOut() async {
     final id = await _staffId();
-    final res = await ApiClient.instance.post('/mobile/staff/$id/attendance/break-out');
+    final res = await ApiClient.instance.post(
+        '/mobile/staff/$id/attendance/break-out',
+        timeout: submitTimeout);
     return AttendanceRecord.fromApi(res.asMap);
   }
 

@@ -27,12 +27,18 @@ class ApiException implements Exception {
   final String? subscriptionStatus;
   final String? subscriptionEnd;
 
+  /// Server tidak terjangkau (tanpa koneksi / timeout / gangguan jaringan),
+  /// BUKAN penolakan dari server. Dipakai absen offline untuk memutuskan
+  /// apakah kejadian boleh masuk antrean.
+  final bool isNetworkError;
+
   ApiException(this.message,
       {this.statusCode,
       this.code,
       this.kontak,
       this.subscriptionStatus,
-      this.subscriptionEnd});
+      this.subscriptionEnd,
+      this.isNetworkError = false});
 
   bool get isUnauthorized => statusCode == 401;
 
@@ -82,6 +88,29 @@ class ApiClient {
   ApiClient._();
   static final ApiClient instance = ApiClient._();
 
+  /// Kegagalan jaringan terakhir (null = request terakhir berhasil). Selama
+  /// [recentFailureWindow], request memakai [fastTimeout] supaya HP tanpa
+  /// sinyal tidak menunggu 20 detik di tiap panggilan.
+  static DateTime? _lastNetworkFailure;
+  static const Duration recentFailureWindow = Duration(minutes: 2);
+  static const Duration fastTimeout = Duration(seconds: 8);
+
+  /// Dipanggil tiap request ber-auth sukses (sinyal "server terjangkau").
+  /// Dipakai sinkron antrean offline. Dapat diganti di test.
+  static void Function()? onServerReachable;
+
+  Duration _effectiveTimeout(Duration? explicit) {
+    if (explicit != null) return explicit;
+    final f = _lastNetworkFailure;
+    if (f != null && DateTime.now().difference(f) < recentFailureWindow) {
+      return fastTimeout;
+    }
+    return ApiConfig.timeout;
+  }
+
+  /// Hanya test.
+  static void resetNetworkStateForTest() => _lastNetworkFailure = null;
+
   Future<Map<String, String>> _headers({required bool auth}) async {
     final headers = <String, String>{
       'Content-Type': 'application/json',
@@ -114,20 +143,26 @@ class ApiClient {
   Future<ApiResponse> get(String path,
           {Map<String, dynamic>? query,
               bool auth = true,
-              bool logoutOn401 = true}) =>
+              bool logoutOn401 = true,
+              Duration? timeout}) =>
       _send(
           () async =>
               http.get(_uri(path, query), headers: await _headers(auth: auth)),
-          auth: auth && logoutOn401);
+          auth: auth && logoutOn401,
+          timeout: timeout);
 
   Future<ApiResponse> post(String path,
-          {Object? body, bool auth = true, bool logoutOn401 = true}) =>
+          {Object? body,
+          bool auth = true,
+          bool logoutOn401 = true,
+          Duration? timeout}) =>
       _send(
           () async => http.post(_uri(path),
               headers: await _headers(auth: auth),
               body: jsonEncode(body ?? {})),
           auth: auth && logoutOn401,
-          writePath: auth ? path : null);
+          writePath: auth ? path : null,
+          timeout: timeout);
 
   Future<ApiResponse> put(String path,
           {Object? body, bool auth = true, bool logoutOn401 = true}) =>
@@ -186,19 +221,28 @@ class ApiClient {
 
   /// Menjalankan request dan menerjemahkan error jaringan menjadi
   /// [ApiException] berbahasa manusia (dipakai [_send] dan [getBytes]).
-  Future<http.Response> _execute(
-      Future<http.Response> Function() request) async {
+  Future<http.Response> _execute(Future<http.Response> Function() request,
+      {Duration? timeout}) async {
     try {
-      return await request().timeout(ApiConfig.timeout);
+      final res = await request().timeout(_effectiveTimeout(timeout));
+      _lastNetworkFailure = null;
+      return res;
     } on SocketException {
+      _lastNetworkFailure = DateTime.now();
       throw ApiException(
-          'Tidak dapat terhubung ke server. Pastikan HP dan komputer berada di jaringan WiFi yang sama.');
+          'Tidak dapat terhubung ke server. Pastikan HP dan komputer berada di jaringan WiFi yang sama.',
+          isNetworkError: true);
     } on TimeoutException {
-      throw ApiException('Koneksi ke server timeout. Coba lagi.');
+      _lastNetworkFailure = DateTime.now();
+      throw ApiException('Koneksi ke server timeout. Coba lagi.',
+          isNetworkError: true);
     } on http.ClientException catch (e) {
-      throw ApiException('Gangguan jaringan: ${e.message}');
+      _lastNetworkFailure = DateTime.now();
+      throw ApiException('Gangguan jaringan: ${e.message}',
+          isNetworkError: true);
     } catch (e) {
-      throw ApiException('Terjadi kesalahan jaringan.');
+      _lastNetworkFailure = DateTime.now();
+      throw ApiException('Terjadi kesalahan jaringan.', isNetworkError: true);
     }
   }
 
@@ -216,7 +260,7 @@ class ApiClient {
   }
 
   Future<ApiResponse> _send(Future<http.Response> Function() request,
-      {required bool auth, String? writePath}) async {
+      {required bool auth, String? writePath, Duration? timeout}) async {
     // Mode baca saja (langganan read_only): jangan memanggil endpoint tulis
     // sama sekali — server pasti menolaknya (403). Hanya request ber-auth;
     // login/OTP (auth:false) selalu diserahkan ke server.
@@ -224,7 +268,7 @@ class ApiClient {
     if (writePath != null && SubscriptionGate.blocksWrite(writePath)) {
       throw SubscriptionGate.readOnlyException();
     }
-    final res = await _execute(request);
+    final res = await _execute(request, timeout: timeout);
 
     dynamic decoded;
     if (res.body.isNotEmpty) {
@@ -238,6 +282,7 @@ class ApiClient {
     final ok = res.statusCode >= 200 && res.statusCode < 300;
 
     if (ok && !(decoded is Map && decoded['success'] == false)) {
+      if (auth) onServerReachable?.call();
       if (decoded is Map) {
         return ApiResponse(
           data: decoded.containsKey('data') ? decoded['data'] : decoded,

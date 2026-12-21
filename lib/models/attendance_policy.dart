@@ -15,6 +15,14 @@ class AttendancePolicy {
   final bool deteksiMockGps;
   final bool wajibLiveness;
 
+  /// Sprint 7: absen offline diizinkan untuk staff ini (bawaan MATI). App
+  /// hanya mengaktifkan antrean offline bila true.
+  final bool izinkanOffline;
+
+  /// Batas kirim absen offline: 1, 3, atau 7 hari (bawaan 1). Lewat batas
+  /// tetap diterima server tetapi bertanda "terkirim terlambat".
+  final int batasOfflineHari;
+
   const AttendancePolicy({
     this.sumber = 'default',
     this.kebijakanId,
@@ -24,6 +32,8 @@ class AttendancePolicy {
     required this.cekRadius,
     required this.deteksiMockGps,
     required this.wajibLiveness,
+    this.izinkanOffline = false,
+    this.batasOfflineHari = 1,
   });
 
   /// Dipakai bila server tidak terjangkau DAN tidak ada cache: sama dengan
@@ -57,7 +67,14 @@ class AttendancePolicy {
       cekRadius: wajibGps && b('cekRadius', true),
       deteksiMockGps: b('deteksiMockGps', true),
       wajibLiveness: wajibFoto && b('wajibLiveness', false),
+      izinkanOffline: b('izinkanOffline', false),
+      batasOfflineHari: _batas(j['batasOfflineHari']),
     );
+  }
+
+  static int _batas(Object? v) {
+    final n = v is num ? v.toInt() : int.tryParse('$v');
+    return (n == 1 || n == 3 || n == 7) ? n! : 1;
   }
 
   /// Liveness benar-benar dijalankan hanya bila ada foto yang diverifikasi.
@@ -80,11 +97,14 @@ class AttendancePolicy {
       other.wajibGps == wajibGps &&
       other.cekRadius == cekRadius &&
       other.deteksiMockGps == deteksiMockGps &&
-      other.wajibLiveness == wajibLiveness;
+      other.wajibLiveness == wajibLiveness &&
+      other.izinkanOffline == izinkanOffline &&
+      other.batasOfflineHari == batasOfflineHari;
 
   @override
   int get hashCode => Object.hash(sumber, kebijakanId, nama, wajibFoto,
-      wajibGps, cekRadius, deteksiMockGps, wajibLiveness);
+      wajibGps, cekRadius, deteksiMockGps, wajibLiveness, izinkanOffline,
+      batasOfflineHari);
 }
 
 /// Cache memori kebijakan terakhir yang BERHASIL diambil, per staffId.

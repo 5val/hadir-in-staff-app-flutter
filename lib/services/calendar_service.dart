@@ -1,4 +1,6 @@
 import 'api_client.dart';
+import 'offline/offline_cache.dart';
+import 'offline/offline_storage.dart';
 import 'session_service.dart';
 
 /// Satu hari libur dari master `hari_libur` di database.
@@ -468,6 +470,30 @@ class CalendarService {
       },
     );
 
-    return WorkCalendar.fromApi(res.asMap);
+    final raw = res.asMap;
+    // Salinan hanya untuk kalender default (tanpa rentang kustom).
+    if (from == null && to == null) {
+      fireAndForget(() => OfflineCache.saveCalendar(id, raw));
+    }
+    return WorkCalendar.fromApi(raw);
+  }
+
+  /// Muat dari server; gagal -> salinan terakhir (tanpa sinyal). Status
+  /// "hari ini" dari salinan hari lain dibuang (fail-open) supaya libur/boleh
+  /// absen milik kemarin tidak dipakai hari ini.
+  static Future<WorkCalendar> loadOrCached() async {
+    try {
+      return await load();
+    } on ApiException catch (e) {
+      if (!e.isNetworkError) rethrow;
+      final id = await SessionService.getStaffId();
+      final c = id == null ? null : await OfflineCache.loadCalendar(id);
+      if (c == null) rethrow;
+      final data = Map<String, dynamic>.from(c.data);
+      if (c.date != WorkCalendar.dateKey(DateTime.now())) {
+        data.remove('hariIni');
+      }
+      return WorkCalendar.fromApi(data);
+    }
   }
 }
