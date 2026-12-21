@@ -287,7 +287,7 @@ class ApiClient {
       final msg = decoded['error'] ?? decoded['message'];
       if (msg != null && msg.toString().isNotEmpty) return msg.toString();
     }
-    if (statusCode == 401) return 'Sesi berakhir. Silakan login kembali.';
+    if (statusCode == 401) return 'Sesi berakhir. Silakan masuk kembali.';
     if (statusCode == 403) return 'Anda tidak berwenang mengakses data ini.';
     if (statusCode == 404) return 'Data tidak ditemukan.';
     if (statusCode >= 500) return 'Server sedang bermasalah. Coba lagi nanti.';

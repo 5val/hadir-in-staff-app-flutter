@@ -155,7 +155,7 @@ class ReusableDocument {
 
   bool get isApproved => status == 'approved';
 
-  String get statusLabel => isApproved ? 'Sudah disetujui' : 'Menunggu review';
+  String get statusLabel => isApproved ? 'Sudah disetujui' : 'Menunggu diperiksa';
 
   factory ReusableDocument.fromApi(Map<String, dynamic> j) => ReusableDocument(
         jenis: (j['jenis'] ?? '').toString(),
@@ -174,7 +174,7 @@ class DocumentService {
   static Future<String> _staffId() async {
     final id = await SessionService.getStaffId();
     if (id == null || id.isEmpty) {
-      throw ApiException('Sesi tidak ditemukan. Silakan login kembali.');
+      throw ApiException('Sesi tidak ditemukan. Silakan masuk kembali.');
     }
     return id;
   }

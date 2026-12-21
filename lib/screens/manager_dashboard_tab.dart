@@ -275,7 +275,7 @@ class _DashboardView extends StatelessWidget {
             children: [
               Expanded(
                 child: _StatCard(
-                  label: 'Total Staff',
+                  label: 'Total Karyawan',
                   value: '$totalStaff',
                   icon: Icons.groups_rounded,
                   color: AppColors.brandNavy,
@@ -383,7 +383,7 @@ class _DashboardView extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '$hadirTotal dari $totalStaff staff hadir',
+                  '$hadirTotal dari $totalStaff karyawan hadir',
                   style: GoogleFonts.inter(
                       fontSize: 12, color: AppColors.slate700),
                 ),
@@ -436,7 +436,7 @@ class _DashboardView extends StatelessWidget {
                 ),
                 const Divider(height: 20),
                 _ProductivityRow(
-                  label: 'Staff Aktif Bulan Ini',
+                  label: 'Karyawan Aktif Bulan Ini',
                   value: '${totalStaff - absen}',
                   icon: Icons.people_alt_rounded,
                   color: AppColors.brandCyanDark,
@@ -448,7 +448,7 @@ class _DashboardView extends StatelessWidget {
           const SizedBox(height: 20),
 
           // Ringkasan staff per status (hari ini)
-          Text('Status Staff Hari Ini',
+          Text('Status Karyawan Hari Ini',
               style: AppText.headline3.copyWith(color: AppColors.slate800)),
           const SizedBox(height: 12),
           ...data.map((e) => _StaffStatusRow(entry: e)),
@@ -624,7 +624,7 @@ class _AttendanceListViewState extends State<_AttendanceListView> {
                                   const Icon(Icons.groups_rounded,
                                       size: 16, color: AppColors.slate400),
                                   const SizedBox(width: 6),
-                                  Text('Semua Staff',
+                                  Text('Semua Karyawan',
                                       style: GoogleFonts.inter(fontSize: 13)),
                                 ],
                               ),
@@ -932,7 +932,7 @@ class _AttendanceCard extends StatelessWidget {
                       Expanded(
                         child: _TimeInfo(
                           icon: Icons.login_rounded,
-                          label: 'Check-In',
+                          label: 'Absen masuk',
                           time: entry.checkIn != null
                               ? DateFormat('HH:mm').format(entry.checkIn!)
                               : '--:--',
@@ -944,7 +944,7 @@ class _AttendanceCard extends StatelessWidget {
                       Expanded(
                         child: _TimeInfo(
                           icon: Icons.logout_rounded,
-                          label: 'Check-Out',
+                          label: 'Absen pulang',
                           time: entry.checkOut != null
                               ? DateFormat('HH:mm').format(entry.checkOut!)
                               : '--:--',

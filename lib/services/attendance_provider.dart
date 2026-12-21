@@ -643,13 +643,13 @@ class AttendanceProvider extends ChangeNotifier {
   String get fabActionLabel {
     switch (_status) {
       case AttendanceProviderStatus.notCheckedIn:
-        return 'Check-In';
+        return 'Absen masuk';
       case AttendanceProviderStatus.checkedIn:
-        return 'Check-Out / Istirahat';
+        return 'Absen pulang / istirahat';
       case AttendanceProviderStatus.onBreak:
         return 'Selesai Istirahat';
       case AttendanceProviderStatus.breakEnded:
-        return 'Check-Out';
+        return 'Absen pulang';
       case AttendanceProviderStatus.checkedOut:
         return 'Sudah Selesai';
     }

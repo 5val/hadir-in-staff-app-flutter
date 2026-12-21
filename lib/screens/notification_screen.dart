@@ -327,24 +327,24 @@ class _NotificationScreenState extends State<NotificationScreen>
                     Expanded(
                       child: GestureDetector(
                         onTap: () => setState(() {
-                          _scope = 'Team Saya';
+                          _scope = 'Tim Saya';
                           _filter = 'Semua';
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
-                            color: _scope == 'Team Saya'
+                            color: _scope == 'Tim Saya'
                                 ? AppColors.brandNavy
                                 : Colors.transparent,
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            'Team Saya',
+                            'Tim Saya',
                             textAlign: TextAlign.center,
                             style: GoogleFonts.inter(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
-                              color: _scope == 'Team Saya'
+                              color: _scope == 'Tim Saya'
                                   ? Colors.white
                                   : AppColors.slate700,
                             ),

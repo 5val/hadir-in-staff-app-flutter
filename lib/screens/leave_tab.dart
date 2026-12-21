@@ -246,7 +246,7 @@ class _LeaveTabState extends State<LeaveTab> {
                     color: AppColors.white,
                     letterSpacing: 1.2,
                   )),
-              Text('Cuti & Izin',
+              Text('Izin & Cuti',
                   style: AppText.headline2.copyWith(color: AppColors.white)),
             ],
           ),
@@ -291,7 +291,7 @@ class _LeaveTabState extends State<LeaveTab> {
               ),
               const SizedBox(width: 6),
               Text(
-                'See My Team',
+                'Lihat Tim Saya',
                 style: GoogleFonts.inter(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
@@ -645,7 +645,7 @@ class _LeaveTabState extends State<LeaveTab> {
           Text(
             'Menampilkan 3 hari lembur terakhir Anda — hari yang jam '
             'pulangnya melebihi jam pulang shift, termasuk hari ini bila '
-            'sudah check-out. Akhir pekan & hari libur tidak dihitung.',
+            'sudah absen pulang. Akhir pekan & hari libur tidak dihitung.',
             style: AppText.caption,
           ),
           const SizedBox(height: 12),
@@ -660,7 +660,7 @@ class _LeaveTabState extends State<LeaveTab> {
                     const SizedBox(height: 8),
                     Text(
                       'Tidak ada hari yang bisa diajukan lembur.\n'
-                      'Lembur baru muncul di sini bila check-out Anda '
+                      'Lembur baru muncul di sini bila absen pulang Anda '
                       'melewati jam pulang shift.',
                       textAlign: TextAlign.center,
                       style: AppText.body2.copyWith(color: AppColors.slate600),
@@ -706,12 +706,12 @@ class _LeaveTabState extends State<LeaveTab> {
                 const Icon(Icons.login_rounded,
                     size: 16, color: AppColors.slate700),
                 const SizedBox(width: 6),
-                Text('Check-in: ${day.checkIn ?? '-'}', style: AppText.body2),
+                Text('Absen masuk: ${day.checkIn ?? '-'}', style: AppText.body2),
                 const SizedBox(width: 16),
                 const Icon(Icons.logout_rounded,
                     size: 16, color: AppColors.slate700),
                 const SizedBox(width: 6),
-                Text('Check-out: ${day.checkOut ?? '-'}',
+                Text('Absen pulang: ${day.checkOut ?? '-'}',
                     style: AppText.body2),
               ],
             ),
@@ -851,7 +851,7 @@ class _LeaveTabState extends State<LeaveTab> {
           const SizedBox(height: 6),
           Text(
             'Perlu bekerja di tanggal merah? Ajukan SEBELUM harinya. Setelah '
-            'disetujui, Anda bisa check-in di hari itu dan seluruh jam kerja '
+            'disetujui, Anda bisa absen masuk di hari itu dan seluruh jam kerja '
             'dihitung lembur.',
             style: AppText.caption,
           ),
@@ -910,7 +910,7 @@ class _LeaveTabState extends State<LeaveTab> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
         content: Text(
-            'Pengajuan lembur hari libur dikirim. Anda baru bisa check-in di hari itu setelah disetujui.'),
+            'Pengajuan lembur hari libur dikirim. Anda baru bisa absen masuk di hari itu setelah disetujui.'),
       ));
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -1019,7 +1019,7 @@ class _LeaveTabState extends State<LeaveTab> {
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
                                 color: AppColors.slate900)),
-                        Text('Dari jatah cuti tahunan kamu',
+                        Text('Dari jatah cuti tahunan Anda',
                             style: AppText.body2),
                       ],
                     ),
@@ -1366,7 +1366,7 @@ class _LeaveTabState extends State<LeaveTab> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text('Riwayat Pengajuanmu',
+            Text('Riwayat Pengajuan Anda',
                 style: AppText.headline3.copyWith(color: AppColors.slate900)),
             TextButton(
               onPressed: () => setState(() {
@@ -1844,7 +1844,7 @@ class _CutiFormState extends State<CutiForm> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Sisa Cuti Kamu', style: AppText.body2),
+                Text('Sisa Cuti Anda', style: AppText.body2),
                 Text(
                   '$_remaining dari $_quota hari',
                   style: GoogleFonts.inter(
@@ -1887,7 +1887,7 @@ class _CutiFormState extends State<CutiForm> {
             maxLines: 3,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              hintText: 'Tuliskan alasan cuti kamu...',
+              hintText: 'Tuliskan alasan cuti Anda...',
             ),
           ),
           if (_rule.tampil) ...[
@@ -2052,7 +2052,7 @@ class _IzinFormState extends State<IzinForm> {
           child: const Icon(Icons.check_rounded, color: Colors.white, size: 24),
         ),
         title: const Text('Pengajuan Terkirim!', textAlign: TextAlign.center),
-        content: Text('Pengajuan izin kamu sedang diproses.',
+        content: Text('Pengajuan izin Anda sedang diproses.',
             style: AppText.body2, textAlign: TextAlign.center),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
@@ -2158,7 +2158,7 @@ class _IzinFormState extends State<IzinForm> {
             maxLines: 3,
             onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(
-              hintText: 'Tuliskan keterangan izin kamu...',
+              hintText: 'Tuliskan keterangan izin Anda...',
             ),
           ),
 
@@ -3008,7 +3008,7 @@ class _HolidayOvertimeDialogState extends State<_HolidayOvertimeDialog> {
               const SizedBox(height: 6),
               Text(
                 'Ini hanya rencana. Yang dihitung nanti adalah seluruh jam '
-                'Anda benar-benar bekerja (check-in sampai check-out).',
+                'Anda benar-benar bekerja (absen masuk sampai absen pulang).',
                 style: AppText.caption,
               ),
               const SizedBox(height: 14),

@@ -112,11 +112,11 @@ class _CheckinScreenState extends State<CheckinScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mode Check-out Aktif',
+                    'Mode absen pulang aktif',
                     style: AppText.label.copyWith(color: AppColors.brandNavy),
                   ),
                   Text(
-                    'Sudah lewat pukul $_checkoutCutoffHour:00 — hanya check-out yang tersedia.',
+                    'Sudah lewat pukul $_checkoutCutoffHour:00 — hanya absen pulang yang tersedia.',
                     style: AppText.body2,
                   ),
                 ],
@@ -147,11 +147,11 @@ class _CheckinScreenState extends State<CheckinScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mode Check-in Aktif',
+                    'Mode absen masuk aktif',
                     style: AppText.label.copyWith(color: AppColors.brandLimeDark),
                   ),
                   Text(
-                    'Check-out tersedia setelah pukul $_checkoutCutoffHour:00 siang.',
+                    'Absen pulang tersedia setelah pukul $_checkoutCutoffHour:00 siang.',
                     style: AppText.body2,
                   ),
                 ],
@@ -234,13 +234,13 @@ class _CheckinScreenState extends State<CheckinScreen>
                         child: Row(
                           children: [
                             _TypeBtn(
-                              label: 'Check-in',
+                              label: 'Absen masuk',
                               selected: _autoCheckType == 'checkin',
                               enabled: !_pastCutoff,
                               color: AppColors.brandNavy,
                             ),
                             _TypeBtn(
-                              label: 'Check-out',
+                              label: 'Absen pulang',
                               selected: _autoCheckType == 'checkout',
                               enabled: _pastCutoff,
                               color: AppColors.brandNavy,
@@ -339,7 +339,7 @@ class _CheckinScreenState extends State<CheckinScreen>
                                     style: AppText.headline3
                                         .copyWith(color: AppColors.warning)),
                                 const SizedBox(height: 4),
-                                Text('Check-in hanya tersedia pada hari kerja (Senin–Jumat)',
+                                Text('Absen masuk hanya tersedia pada hari kerja (Senin–Jumat)',
                                     style: AppText.body2, textAlign: TextAlign.center),
                               ],
                             ),
@@ -356,7 +356,7 @@ class _CheckinScreenState extends State<CheckinScreen>
                                 Text('Belum Waktunya', style: AppText.headline3),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Check-in tersedia 30 menit sebelum shift (${shift.startTimeStr})',
+                                  'Absen masuk tersedia 30 menit sebelum shift (${shift.startTimeStr})',
                                   style: AppText.body2, textAlign: TextAlign.center,
                                 ),
                               ],
@@ -397,7 +397,7 @@ class _CheckinScreenState extends State<CheckinScreen>
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    _autoCheckType == 'checkin' ? 'Check-in' : 'Check-out',
+                                    _autoCheckType == 'checkin' ? 'Absen masuk' : 'Absen pulang',
                                     style: GoogleFonts.inter(
                                       color: Colors.white, fontSize: 15,
                                       fontWeight: FontWeight.w700,
@@ -426,7 +426,7 @@ class _CheckinScreenState extends State<CheckinScreen>
                                       Text('Keterlambatan',
                                           style: AppText.label
                                               .copyWith(color: AppColors.danger)),
-                                      Text('Kamu terlambat $_lateMinutes menit dari jadwal shift',
+                                      Text('Anda terlambat $_lateMinutes menit dari jadwal shift',
                                           style: AppText.body2),
                                     ],
                                   ),
@@ -554,8 +554,8 @@ class _CheckinScreenState extends State<CheckinScreen>
                               _autoCheckType == 'checkin'
                                   ? (_isEarly || _lateMinutes == 0
                                       ? '🎉 Tepat Waktu!'
-                                      : 'Check-in Berhasil!')
-                                  : 'Check-out Berhasil!',
+                                      : 'Absen masuk berhasil!')
+                                  : 'Absen pulang berhasil!',
                               style: AppText.headline3,
                               textAlign: TextAlign.center,
                             ),
@@ -563,7 +563,7 @@ class _CheckinScreenState extends State<CheckinScreen>
                             Text(
                               _autoCheckType == 'checkin'
                                   ? (_isEarly || _lateMinutes == 0
-                                      ? 'Kamu datang tepat waktu. Semangat! 💪'
+                                      ? 'Anda datang tepat waktu. Semangat! 💪'
                                       : 'Terlambat $_lateMinutes menit. Lebih awal besok ya!')
                                   : 'Terima kasih! Istirahat yang baik. 🌙',
                               style: AppText.body2, textAlign: TextAlign.center,
@@ -617,9 +617,9 @@ class _TypeBtn extends StatelessWidget {
     return Tooltip(
       // Tampilkan tooltip kalau button dikunci
       message: !enabled
-          ? (label == 'Check-in'
-              ? 'Tidak bisa check-in setelah pukul 12:00'
-              : 'Tidak bisa check-out sebelum pukul 12:00')
+          ? (label == 'Absen masuk'
+              ? 'Tidak bisa absen masuk setelah pukul 12:00'
+              : 'Tidak bisa absen pulang sebelum pukul 12:00')
           : '',
       child: GestureDetector(
         onTap: enabled ? onTap : null,

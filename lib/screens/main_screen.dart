@@ -542,7 +542,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (open != null && open.isPreviousDay) {
       await NotificationCenter.alertOnce(
         key: 'open_session_${open.tanggal}',
-        title: 'Anda Belum Check-Out',
+        title: 'Anda belum absen pulang',
         body: openSessionExplanation(open),
         type: 'attendance_missing_checkout',
       );
@@ -562,7 +562,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       await NotificationCenter.alertOnce(
         key: 'overtime_limit',
         title: 'Batas Maksimal Lembur Terlewat',
-        body: 'Batas maksimal lembur sudah lewat, ini saatnya check-out dan '
+        body: 'Batas maksimal lembur sudah lewat, ini saatnya absen pulang dan '
             'istirahat. Lembur Anda hari ini sudah melewati '
             '${AttendanceRules.maxLemburJam} jam sejak jam pulang '
             '${AttendanceRules.jamPulangLabel}.',
@@ -577,8 +577,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         key: 'break_open_after_checkout',
         title: 'Istirahat Belum Ditutup',
         body: 'Anda masih tercatat istirahat padahal jam pulang '
-            '${AttendanceRules.jamPulangLabel} sudah lewat. Tekan Break Out '
-            'lalu Check-Out sebelum meninggalkan kantor.',
+            '${AttendanceRules.jamPulangLabel} sudah lewat. Tekan selesai istirahat '
+            'lalu absen pulang sebelum meninggalkan kantor.',
         type: 'break_reminder',
       );
     }
@@ -618,7 +618,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             key: 'checkin_t15_$todayKey',
             title: '15 Menit Lagi Jam Masuk',
             body: 'Jam masuk shift Anda ${AttendanceRules.jamMasukLabel}. '
-                'Bersiap check-in ya.',
+                'Bersiap absen masuk ya.',
             type: 'attendance_reminder_checkin',
           );
         } else if (untilMasuk <= const Duration(minutes: 5)) {
@@ -637,17 +637,17 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         if (late <= const Duration(minutes: 10)) {
           await NotificationCenter.alertOnce(
             key: 'checkin_ontime_$todayKey',
-            title: 'Sekarang Waktunya Check-In',
+            title: 'Sekarang waktunya absen masuk',
             body: 'Jam masuk shift Anda ${AttendanceRules.jamMasukLabel} '
-                'sudah tiba. Jangan lupa check-in.',
+                'sudah tiba. Jangan lupa absen masuk.',
             type: 'attendance_reminder_checkin',
           );
         } else if (late >= const Duration(minutes: 15)) {
           await NotificationCenter.alertOnce(
             key: 'checkin_late_$todayKey',
-            title: 'Anda Belum Check-In',
+            title: 'Anda belum absen masuk',
             body: 'Jam masuk shift Anda ${AttendanceRules.jamMasukLabel} '
-                'sudah lewat dan Anda belum check-in. Segera check-in.',
+                'sudah lewat dan Anda belum absen masuk. Segera absen masuk.',
             type: 'attendance_reminder_late',
           );
         }
@@ -662,7 +662,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         key: 'halfshift_no_break_$todayKey',
         title: 'Belum Istirahat',
         body: 'Sudah separuh jam kerja hari ini dan Anda belum istirahat. '
-            'Jangan lupa Break In saat sempat.',
+            'Jangan lupa mulai istirahat saat sempat.',
         type: 'attendance_reminder_break',
       );
     }
@@ -680,7 +680,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         AttendanceRules.isAfterNormalCheckout) {
       await NotificationCenter.alertOnce(
         key: 'checkout_reminder_$todayKey',
-        title: 'Waktunya Check-Out',
+        title: 'Waktunya absen pulang',
         body: 'Jam pulang shift Anda ${AttendanceRules.jamPulangLabel} sudah '
             'tiba. Jangan lupa absen pulang.',
         type: 'attendance_reminder_checkout',
@@ -700,7 +700,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     if (!mounted || !closed) return;
     _showSuccessSnackbar(
         'Absensi ${open.tanggal} ditutup pada ${open.jamPulangShift}. '
-        'Sekarang Anda bisa check-in kembali.');
+        'Sekarang Anda bisa absen masuk kembali.');
   }
 
   /// Fase 8 — popup setelah login berhasil.
@@ -757,7 +757,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
 
     // Sudah check-out → tidak ada aksi
     if (status == AttendanceProviderStatus.checkedOut) {
-      _showInfoSnackbar('Kamu sudah check-out hari ini. Sampai besok! 🌙');
+      _showInfoSnackbar('Anda sudah absen pulang hari ini. Sampai besok! 🌙');
       return;
     }
 
@@ -798,7 +798,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           liveness: entry.liveness,
         );
         if (!mounted) return;
-        _showSuccessSnackbar('Check-in berhasil! Selamat bekerja 💪');
+        _showSuccessSnackbar('Absen masuk berhasil! Selamat bekerja 💪');
       } else {
         await _attendance.checkOutRemote(
           fotoPath: entry.fotoPath,
@@ -811,8 +811,8 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         if (!mounted) return;
         final uangMakan = _attendance.uangMakan;
         _showSuccessSnackbar(uangMakan > 0
-            ? 'Check-out berhasil! Uang makan hari ini didapat 🌙'
-            : 'Check-out berhasil! Istirahat yang baik 🌙');
+            ? 'Absen pulang berhasil! Uang makan hari ini didapat 🌙'
+            : 'Absen pulang berhasil! Istirahat yang baik 🌙');
       }
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -839,7 +839,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           ],
         ),
         content: Text(
-          'Apakah kamu sudah siap untuk kembali bekerja?',
+          'Apakah Anda sudah siap untuk kembali bekerja?',
           style: GoogleFonts.inter(fontSize: 13, color: AppColors.slate600),
         ),
         actions: [
@@ -1007,7 +1007,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           children: [
             _NavItem(
               icon: Icons.home_rounded,
-              label: 'Home',
+              label: 'Beranda',
               selected: _tab == 0,
               onTap: () => _onTabTap(0),
             ),
@@ -1021,7 +1021,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
             else
               _NavItem(
                 icon: Icons.event_note_rounded,
-                label: 'Cuti & Izin',
+                label: 'Izin & Cuti',
                 selected: _tab == 1,
                 onTap: () => _onTabTap(1),
               ),

@@ -87,7 +87,7 @@ class SubordinateService {
   static Future<String> _staffId() async {
     final id = await SessionService.getStaffId();
     if (id == null || id.isEmpty) {
-      throw ApiException('Sesi tidak ditemukan. Silakan login kembali.');
+      throw ApiException('Sesi tidak ditemukan. Silakan masuk kembali.');
     }
     return id;
   }

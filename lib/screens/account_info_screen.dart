@@ -192,8 +192,8 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Nomor HP berhasil diganti'),
         content: Text(
-          'Mulai sekarang gunakan $newPhone untuk login.\n\n'
-          'Karena identitas login Anda berpindah, dokumen identitas perlu '
+          'Mulai sekarang gunakan $newPhone untuk masuk.\n\n'
+          'Karena identitas masuk Anda berpindah, dokumen identitas perlu '
           'diajukan ulang sebelum app bisa dipakai kembali.',
           style: AppText.body2,
         ),
@@ -388,7 +388,7 @@ class _AccountInfoScreenState extends State<AccountInfoScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        'Nomor HP adalah identitas login Anda. Menggantinya perlu '
+                        'Nomor HP adalah identitas masuk Anda. Menggantinya perlu '
                         'verifikasi OTP lewat email, dan dokumen identitas harus '
                         'diajukan ulang setelahnya.',
                         style: GoogleFonts.inter(
@@ -583,7 +583,7 @@ class _ChangePhoneSheetState extends State<_ChangePhoneSheet> {
               style: AppText.headline3.copyWith(color: AppColors.slate900)),
           const SizedBox(height: 6),
           Text(
-            'Nomor HP adalah identitas login Anda. Kami akan mengirim kode '
+            'Nomor HP adalah identitas masuk Anda. Kami akan mengirim kode '
             'OTP ke email terdaftar untuk memastikan ini benar-benar Anda.',
             style: AppText.body2,
           ),

@@ -631,7 +631,7 @@ class _LoginScreenState extends State<LoginScreen>
                           Image.asset(AppAssets.logoFull, height: 48),
                           const SizedBox(height: 4),
                           Text(
-                            'Sistem Kehadiran & HR Karyawan',
+                            'Aplikasi Kehadiran & HR Karyawan',
                             style: GoogleFonts.inter(
                               fontSize: 12,
                               color: AppColors.slate600,
@@ -771,7 +771,7 @@ class _LoginScreenState extends State<LoginScreen>
   String _getStepTitle() {
     switch (_currentStep) {
       case LoginStep.phone:
-        return "Login";
+        return "Masuk";
       case LoginStep.otp:
         return "Verifikasi OTP Email";
       case LoginStep.enterPasscode:
@@ -794,7 +794,7 @@ class _LoginScreenState extends State<LoginScreen>
       case LoginStep.enterPasscode:
         return "Masukkan passcode 6 digit Anda untuk masuk";
       case LoginStep.createPasscode:
-        return "Buat passcode 6 digit untuk login cepat selanjutnya";
+        return "Buat passcode 6 digit untuk masuk cepat selanjutnya";
       case LoginStep.confirmPasscode:
         return "Masukkan kembali passcode Anda untuk konfirmasi";
     }

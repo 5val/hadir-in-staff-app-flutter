@@ -22,14 +22,14 @@ class NotificationMenuHints {
     'document_submitted': 'Akun > Dokumen Saya',
 
     // Cuti & izin.
-    'leave_approved': 'Cuti & Izin > Riwayat Pengajuan',
-    'leave_rejected': 'Cuti & Izin > Riwayat Pengajuan',
-    'leave_request_submitted': 'Cuti & Izin > Riwayat Pengajuan',
+    'leave_approved': 'Izin & Cuti > Riwayat Pengajuan',
+    'leave_rejected': 'Izin & Cuti > Riwayat Pengajuan',
+    'leave_request_submitted': 'Izin & Cuti > Riwayat Pengajuan',
 
     // Lembur.
-    'lembur_request_submitted': 'Cuti & Izin > Lembur',
-    'lembur_approved': 'Cuti & Izin > Lembur',
-    'lembur_rejected': 'Cuti & Izin > Lembur',
+    'lembur_request_submitted': 'Izin & Cuti > Lembur',
+    'lembur_approved': 'Izin & Cuti > Lembur',
+    'lembur_rejected': 'Izin & Cuti > Lembur',
 
     // Slip gaji (alur konfirmasi, 2026-09-19): HR mengirim slip untuk
     // dikonfirmasi, lalu mengunci slip yang sudah dikonfirmasi.
@@ -54,11 +54,11 @@ class NotificationMenuHints {
     // itu. Lebih baik notifikasinya tampil apa adanya sampai layarnya ada.
 
     // Absensi (dibangkitkan app maupun server).
-    'attendance_reminder': 'Home > Aktivitas Hari Ini',
-    'attendance_auto_checkout': 'Home > Aktivitas Hari Ini',
-    'attendance_overtime_limit': 'Home > Aktivitas Hari Ini',
-    'attendance_missing_checkout': 'Home > Aktivitas Hari Ini',
-    'break_reminder': 'Home > Aktivitas Hari Ini',
+    'attendance_reminder': 'Beranda > Aktivitas Hari Ini',
+    'attendance_auto_checkout': 'Beranda > Aktivitas Hari Ini',
+    'attendance_overtime_limit': 'Beranda > Aktivitas Hari Ini',
+    'attendance_missing_checkout': 'Beranda > Aktivitas Hari Ini',
+    'break_reminder': 'Beranda > Aktivitas Hari Ini',
   };
 
   /// Tebakan berdasarkan kata kunci — jaring pengaman untuk `type` baru yang
@@ -67,19 +67,19 @@ class NotificationMenuHints {
   static const _byKeyword = <String, String>{
     'document': 'Akun > Dokumen Saya',
     'dokumen': 'Akun > Dokumen Saya',
-    'leave': 'Cuti & Izin > Riwayat Pengajuan',
-    'cuti': 'Cuti & Izin > Riwayat Pengajuan',
-    'izin': 'Cuti & Izin > Riwayat Pengajuan',
-    'lembur': 'Cuti & Izin > Lembur',
-    'overtime': 'Cuti & Izin > Lembur',
+    'leave': 'Izin & Cuti > Riwayat Pengajuan',
+    'cuti': 'Izin & Cuti > Riwayat Pengajuan',
+    'izin': 'Izin & Cuti > Riwayat Pengajuan',
+    'lembur': 'Izin & Cuti > Lembur',
+    'overtime': 'Izin & Cuti > Lembur',
     'gaji': 'Gaji > Slip Gaji',
     'slip': 'Gaji > Slip Gaji',
     'payroll': 'Gaji > Slip Gaji',
     'pencairan': 'Gaji > Slip Gaji',
     'bukti': 'Gaji > Slip Gaji',
-    'attendance': 'Home > Aktivitas Hari Ini',
-    'absensi': 'Home > Aktivitas Hari Ini',
-    'break': 'Home > Aktivitas Hari Ini',
+    'attendance': 'Beranda > Aktivitas Hari Ini',
+    'absensi': 'Beranda > Aktivitas Hari Ini',
+    'break': 'Beranda > Aktivitas Hari Ini',
     'phone': 'Akun > Informasi Akun',
     'promotion': 'Akun > Informasi Akun',
     'peringatan': 'Akun > Informasi Akun',
@@ -154,7 +154,7 @@ class NotificationMenuHints {
       case 'attendance_auto_checkout':
         return ' untuk memeriksa absensi Anda';
       case 'attendance_overtime_limit':
-        return ' untuk check-out sekarang';
+        return ' untuk absen pulang sekarang';
       default:
         return '';
     }

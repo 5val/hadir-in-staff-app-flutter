@@ -33,7 +33,7 @@ class GoogleDriveService {
     googleUser ??= await _googleSignIn.signIn();
 
     if (googleUser == null) {
-      throw 'Login Google dibatalkan oleh pengguna.';
+      throw 'Masuk dengan Google dibatalkan.';
     }
 
     // ── 2. Authenticated HTTP client ─────────────────────────────────────────
@@ -135,7 +135,7 @@ class GoogleDriveService {
     if (user == null) {
       if (!interactive) return DriveSaveOutcome.needsSignIn;
       user = await _googleSignIn.signIn();
-      if (user == null) throw 'Login Google dibatalkan oleh pengguna.';
+      if (user == null) throw 'Masuk dengan Google dibatalkan.';
     }
 
     final client = await _googleSignIn.authenticatedClient();

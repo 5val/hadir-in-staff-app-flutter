@@ -291,17 +291,17 @@ class _HomeTabState extends State<HomeTab> {
       return 'Kerja hari ini selesai. Sampai besok! 🌙';
     if (_status == AttendanceProviderStatus.checkedIn ||
         _status == AttendanceProviderStatus.breakEnded)
-      return 'Kamu sudah check-in. Semangat terus! 💪';
+      return 'Anda sudah absen masuk. Semangat terus! 💪';
     if (_status == AttendanceProviderStatus.onBreak)
       return 'Selamat beristirahat! Kembali segar ya ☕';
     final shiftStart = DateTime(_now.year, _now.month, _now.day,
         user.currentShift.startTime.hour, user.currentShift.startTime.minute);
     if (_now.isAfter(shiftStart.add(const Duration(minutes: 15))))
-      return 'Kamu sudah terlambat! Segera check-in sekarang 🏃';
+      return 'Anda sudah terlambat! Segera absen masuk sekarang 🏃';
     if (h < 9) return 'Selamat pagi! Sudah siap memulai hari? 🌅';
-    if (h < 12) return 'Selamat pagi! Waktunya check-in sekarang ⏰';
-    if (h < 15) return 'Selamat siang! Jangan lupa check-in ya 🌤️';
-    return 'Selamat sore! Segera check-in sebelum terlambat 🕐';
+    if (h < 12) return 'Selamat pagi! Waktunya absen masuk sekarang ⏰';
+    if (h < 15) return 'Selamat siang! Jangan lupa absen masuk ya 🌤️';
+    return 'Selamat sore! Segera absen masuk sebelum terlambat 🕐';
   }
 
   // ── Location check ─────────────────────────────────────────────
@@ -459,7 +459,7 @@ class _HomeTabState extends State<HomeTab> {
       _checkInLocation = _att.today?.locationLabel ?? _officeAddress;
       _checkInDisplayTime = _att.checkInTime ?? DateTime.now();
     });
-    _showSnackbar('Check-in berhasil! Selamat bekerja 💪');
+    _showSnackbar('Absen masuk berhasil! Selamat bekerja 💪');
     _checkLocation();
   }
 
@@ -556,14 +556,14 @@ class _HomeTabState extends State<HomeTab> {
     if (_blockedByReadOnly()) return;
     _showSnackbar(
       _status == AttendanceProviderStatus.notCheckedIn
-          ? '⏰ Anda belum check-in hari ini.'
-          : '✅ Anda sudah check-out hari ini.',
+          ? '⏰ Anda belum absen masuk hari ini.'
+          : '✅ Anda sudah absen pulang hari ini.',
       color: AppColors.warning,
     );
   }
 
   void _showCheckoutBlockedSnackbar() {
-    _showSnackbar('🕐 Anda belum check-in hari ini.',
+    _showSnackbar('🕐 Anda belum absen masuk hari ini.',
         color: AppColors.slate700);
   }
 
@@ -614,7 +614,7 @@ class _HomeTabState extends State<HomeTab> {
             Text(
                 phone.isEmpty
                     ? 'Nomor admin kantor belum diatur. Hubungi admin lewat jalur lain atau minta admin mengisi kontaknya di pengaturan kantor.'
-                    : 'Kamu akan menghubungi admin/hr langsung untuk situasi darurat atau mendesak.',
+                    : 'Anda akan menghubungi admin/HRD langsung untuk situasi darurat atau mendesak.',
                 key: const Key('sos-info'),
                 style: GoogleFonts.inter(
                     fontSize: 13, color: AppColors.slate600, height: 1.4)),
@@ -1075,7 +1075,7 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(height: 2),
                 Text(
                     'Lembur Anda sudah disetujui.$window Seluruh jam kerja hari '
-                    'ini dihitung lembur, mulai check-in sampai check-out.',
+                    'ini dihitung lembur, mulai absen masuk sampai absen pulang.',
                     style: GoogleFonts.inter(
                         fontSize: 11.5,
                         height: 1.35,
@@ -1152,7 +1152,7 @@ class _HomeTabState extends State<HomeTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('WELCOME BACK',
+        Text('SELAMAT DATANG KEMBALI',
             style: GoogleFonts.inter(
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
@@ -1229,8 +1229,8 @@ class _HomeTabState extends State<HomeTab> {
                         fontWeight: FontWeight.w800,
                         color: AppColors.warning)),
                 Text(
-                  'Check-in ${TestingConfig.checkInTime} · '
-                  'Check-out ${TestingConfig.checkOutTime} · '
+                  'Absen masuk ${TestingConfig.checkInTime} · '
+                  'Absen pulang ${TestingConfig.checkOutTime} · '
                   'Koordinat titik kantor',
                   style: GoogleFonts.inter(
                       fontSize: 10, color: AppColors.slate700),
@@ -1314,7 +1314,7 @@ class _HomeTabState extends State<HomeTab> {
                 color: AppColors.danger, size: 20),
             const SizedBox(width: 12),
             Expanded(
-                child: Text('GPS tidak aktif. Aktifkan GPS untuk check-in.',
+                child: Text('GPS tidak aktif. Aktifkan GPS untuk absen masuk.',
                     style: AppText.body2)),
             TextButton(
                 onPressed: _checkLocation, child: const Text('Aktifkan')),
@@ -1475,7 +1475,7 @@ class _HomeTabState extends State<HomeTab> {
                         : AppColors.brandLime.withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: Text('LIVE',
+                  child: Text('BERJALAN',
                       style: GoogleFonts.inter(
                           fontSize: 9,
                           fontWeight: FontWeight.w800,
@@ -1561,7 +1561,7 @@ class _HomeTabState extends State<HomeTab> {
                   Expanded(
                     child: Text(
                       'Batas maksimal lembur sudah lewat, ini saatnya '
-                      'check-out dan istirahat.',
+                      'absen pulang dan istirahat.',
                       style: GoogleFonts.inter(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
@@ -1609,7 +1609,7 @@ class _HomeTabState extends State<HomeTab> {
   /// jam berapa, supaya countdown tidak tampil sebagai angka tanpa acuan.
   String get _activityTimerCaption {
     if (_status == AttendanceProviderStatus.checkedOut) {
-      return 'Sudah check-out';
+      return 'Sudah absen pulang';
     }
     if (_remainingWork == null) return 'Jam shift belum termuat';
     if (_isPastOvertimeLimit) {
@@ -1655,7 +1655,7 @@ class _HomeTabState extends State<HomeTab> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Waktunya check-out! Jangan lupa absen pulang.',
+                    'Waktunya absen pulang! Jangan lupa absen sebelum meninggalkan kantor.',
                     style: GoogleFonts.inter(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -1783,7 +1783,7 @@ class _HomeTabState extends State<HomeTab> {
                             checkoutActive ? Colors.white : AppColors.slate400,
                         size: 28),
                     const SizedBox(height: 8),
-                    Text('Check-Out',
+                    Text('Absen pulang',
                         style: GoogleFonts.inter(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
@@ -1902,8 +1902,8 @@ class _HomeTabState extends State<HomeTab> {
                       const SizedBox(height: 6),
                       Text(
                         'Jam pulang ${AttendanceRules.jamPulangLabel} sudah '
-                        'lewat. Tekan Break Out lalu Check-Out — kalau lupa, '
-                        'istirahat dan check-out otomatis dicatat pukul '
+                        'lewat. Tekan selesai istirahat lalu absen pulang — kalau lupa, '
+                        'istirahat dan absen pulang otomatis dicatat pukul '
                         '${AttendanceRules.jamPulangLabel} tanpa lembur.',
                         style: GoogleFonts.inter(
                           fontSize: 11,
@@ -1925,7 +1925,7 @@ class _HomeTabState extends State<HomeTab> {
                           : AppColors.warning),
                   onPressed: _returnFromBreak,
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
-                  label: Text('Break Out',
+                  label: Text('Selesai istirahat',
                       style: GoogleFonts.inter(
                           fontSize: 12, fontWeight: FontWeight.w700)),
                 ),
@@ -1958,7 +1958,7 @@ class _HomeTabState extends State<HomeTab> {
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Center(
-                  child: Text('Check-Out Sekarang',
+                  child: Text('Absen pulang sekarang',
                       style: GoogleFonts.inter(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
@@ -1984,7 +1984,7 @@ class _HomeTabState extends State<HomeTab> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Sudah Check-out', style: AppText.label),
+                    Text('Sudah absen pulang', style: AppText.label),
                     Text('Kerja hari ini selesai. Sampai besok!',
                         style: AppText.body2),
                   ],
@@ -2005,7 +2005,7 @@ class _HomeTabState extends State<HomeTab> {
         ? 'Tekan untuk mulai istirahat'
         : (SubscriptionGate.isReadOnly
             ? 'Mode baca saja — langganan perusahaan berakhir'
-            : 'Anda belum check-in / sudah check-out');
+            : 'Anda belum absen masuk / sudah absen pulang');
 
     return Tooltip(
       message: !breakActive ? hint : '',
@@ -2034,7 +2034,7 @@ class _HomeTabState extends State<HomeTab> {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    'Istirahat / Break',
+                    'Istirahat',
                     style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
@@ -2088,7 +2088,7 @@ class _HomeTabState extends State<HomeTab> {
                 color: AppColors.slate400, size: 20),
           ),
           const SizedBox(height: 6),
-          Text('Check-In Tidak Tersedia',
+          Text('Absen masuk tidak tersedia',
               style: GoogleFonts.inter(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
@@ -2120,7 +2120,7 @@ class _HomeTabState extends State<HomeTab> {
                   //     size: 18),
                   // const SizedBox(width: 8),
                   Text(
-                    'Check-Out',
+                    'Absen pulang',
                     style: GoogleFonts.inter(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
@@ -2215,7 +2215,7 @@ class _HomeTabState extends State<HomeTab> {
                   size: 40),
             ),
             const SizedBox(height: 14),
-            Text('Check-In',
+            Text('Absen masuk',
                 style: GoogleFonts.inter(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
@@ -2293,11 +2293,11 @@ class _HomeTabState extends State<HomeTab> {
               iconBg: _isCheckedIn
                   ? AppColors.brandLime.withOpacity(0.18)
                   : AppColors.slate100,
-              label: 'Check-In',
+              label: 'Absen masuk',
               value: (_isCheckedIn && _att.checkInTime != null)
                   ? _fmtHM24(_att.checkInTime!)
                   : '--:--',
-              sub: _isCheckedIn ? 'Kehadiran tercatat' : 'Belum check-in',
+              sub: _isCheckedIn ? 'Kehadiran tercatat' : 'Belum absen masuk',
               badge: _isCheckedIn ? 'HADIR' : 'MENUNGGU',
               badgeColor:
                   _isCheckedIn ? AppColors.brandLimeDark : AppColors.slate400,
@@ -2345,7 +2345,7 @@ class _HomeTabState extends State<HomeTab> {
             //           ? 'Durasi: $breakLabel'
             //           : AttendanceRules.breakWindowLabel),
             //   badge: isOnBreak
-            //       ? 'LIVE'
+            //       ? 'BERJALAN'
             //       : (breakDone
             //           ? 'SELESAI'
             //           : 'JAM ${AttendanceRules.breakWindowLabel.split(' ').first}'),
@@ -2380,7 +2380,7 @@ class _HomeTabState extends State<HomeTab> {
               sub: isOnBreak
                   ? 'Sedang istirahat'
                   : (hasBreak ? 'Total hari ini' : 'Belum istirahat'),
-              badge: isOnBreak ? 'LIVE' : (hasBreak ? 'SELESAI' : '-'),
+              badge: isOnBreak ? 'BERJALAN' : (hasBreak ? 'SELESAI' : '-'),
               badgeColor: isOnBreak
                   ? AppColors.warning
                   : (hasBreak ? AppColors.brandLimeDark : AppColors.slate400),
@@ -2408,7 +2408,7 @@ class _HomeTabState extends State<HomeTab> {
               label: 'Jam Kerja',
               value: workLabel,
               sub: isWorking ? 'Waktu kerja aktif' : 'Belum mulai bekerja',
-              badge: isWorking ? 'LIVE' : '-',
+              badge: isWorking ? 'BERJALAN' : '-',
               badgeColor:
                   isWorking ? AppColors.brandCyanDark : AppColors.slate400,
               badgeBg: isWorking
@@ -2433,7 +2433,7 @@ class _HomeTabState extends State<HomeTab> {
                   ? 'Didapat hari ini'
                   : (_status == AttendanceProviderStatus.checkedOut
                       ? 'Tidak memenuhi syarat'
-                      : 'Dihitung saat check-out'),
+                      : 'Dihitung saat absen pulang'),
               badge: _att.uangMakan > 0 ? 'DIDAPAT' : '-',
               badgeColor: _att.uangMakan > 0
                   ? AppColors.brandLimeDark
@@ -2911,9 +2911,9 @@ class _AttendanceHistoryFullScreenState
                   ] else ...[
                     Row(
                       children: [
-                        _HistoryTimeCol(label: 'Check In', value: checkInStr),
+                        _HistoryTimeCol(label: 'Absen masuk', value: checkInStr),
                         const SizedBox(width: 14),
-                        _HistoryTimeCol(label: 'Check Out', value: checkOutStr),
+                        _HistoryTimeCol(label: 'Absen pulang', value: checkOutStr),
                         const SizedBox(width: 14),
                         _HistoryTimeCol(
                             label: 'Total Jam',

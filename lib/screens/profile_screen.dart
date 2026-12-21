@@ -25,7 +25,7 @@ class ProfileScreen extends StatelessWidget {
               size: 18, color: AppColors.slate700),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Profile', style: AppText.headline3),
+        title: Text('Profil', style: AppText.headline3),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
           child: Container(height: 1, color: AppColors.slate200),
@@ -128,7 +128,7 @@ class ProfileScreen extends StatelessWidget {
                       label: 'Notifikasi', onTap: () {}),
                   const AppDivider(),
                   _MenuRow(icon: Icons.lock_outline_rounded,
-                      label: 'Ubah Password', onTap: () {}),
+                      label: 'Ubah kata sandi', onTap: () {}),
                   const AppDivider(),
                   _MenuRow(icon: Icons.help_outline_rounded,
                       label: 'Bantuan & FAQ', onTap: () {}),
@@ -150,7 +150,7 @@ class ProfileScreen extends StatelessWidget {
                   context: context,
                   builder: (_) => AlertDialog(
                     title: const Text('Keluar?'),
-                    content: Text('Kamu perlu login ulang lain kali.',
+                    content: Text('Anda perlu masuk ulang lain kali.',
                         style: AppText.body2),
                     actions: [
                       TextButton(onPressed: () => Navigator.pop(context, false),

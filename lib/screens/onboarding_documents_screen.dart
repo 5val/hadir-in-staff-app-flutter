@@ -285,7 +285,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
 
     if (failed.isEmpty) {
       _toast(
-        '$sent dokumen berhasil diajukan. Menunggu review HRD.',
+        '$sent dokumen berhasil diajukan. Menunggu diperiksa HRD.',
         AppColors.brandLimeDark,
       );
     } else {
@@ -640,7 +640,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
                   Expanded(
                     child: Text(
                       'Nomor HP Anda baru saja diganti. Karena nomor HP adalah '
-                      'identitas login, dokumen identitas perlu diajukan ulang. '
+                      'identitas masuk, dokumen identitas perlu diajukan ulang. '
                       'Dokumen yang sudah pernah disetujui bisa dipakai lagi '
                       'tanpa memotret ulang.',
                       style: AppText.caption
@@ -718,7 +718,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
             ? 'Disetujui'
             : doc.isRejected
                 ? 'Ditolak'
-                : 'Menunggu review',
+                : 'Menunggu diperiksa',
       );
 
   void _openFullPreview({

@@ -84,7 +84,7 @@ class _AccountTabState extends State<AccountTab> {
             duration: Duration(seconds: 6),
             content: Text(
               'Notifikasi umum tidak akan muncul di HP. Pengingat absensi '
-              '(lupa check-out, batas lembur) tetap muncul, dan semua '
+              '(lupa absen pulang, batas lembur) tetap muncul, dan semua '
               'notifikasi tetap bisa dilihat di menu Notifikasi.',
             ),
           ),
@@ -152,7 +152,7 @@ class _AccountTabState extends State<AccountTab> {
       builder: (_) => AlertDialog(
         title: const Text('Keluar dari Akun?'),
         content:
-            Text('Kamu perlu login ulang lain kali.', style: AppText.body2),
+            Text('Anda perlu masuk ulang lain kali.', style: AppText.body2),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -201,7 +201,7 @@ class _AccountTabState extends State<AccountTab> {
                             color: AppColors.white,
                             letterSpacing: 1.2,
                           )),
-                      Text('Profile',
+                      Text('Profil',
                           style: AppText.headline2
                               .copyWith(color: AppColors.white)),
                     ],
@@ -336,10 +336,10 @@ class _AccountTabState extends State<AccountTab> {
                         icon: Icons.volume_up_outlined,
                         label: 'Notifikasi Suara',
                         subtitle: _soundNotifMode == 'Sound'
-                            ? 'Sound (Bersuara)'
+                            ? 'Bersuara'
                             : _soundNotifMode == 'Vibration'
-                                ? 'Vibration (Getar)'
-                                : 'Silent (Hening)',
+                                ? 'Getar'
+                                : 'Hening',
                         onTap: _showSoundNotificationSettings,
                       ),
                       _MenuItem(
@@ -431,7 +431,7 @@ class _AccountTabState extends State<AccountTab> {
                       _MenuItem(
                         icon: Icons.privacy_tip_outlined,
                         label: 'Kebijakan Privasi',
-                        subtitle: 'Cara kami melindungi datamu',
+                        subtitle: 'Cara kami melindungi data Anda',
                         showDivider: false,
                         onTap: () => _showComingSoon('Kebijakan Privasi'),
                       ),
@@ -448,7 +448,7 @@ class _AccountTabState extends State<AccountTab> {
 
                   // Logout
                   GradientButton(
-                    label: 'Logout',
+                    label: 'Keluar',
                     color: AppColors.danger,
                     // icon: Icons.logout_rounded,
                     outlined: true,
@@ -612,7 +612,7 @@ class _AccountTabState extends State<AccountTab> {
                 onTap: () => _showQrCodeDialog(context, user.employeeId),
                 child: const _StatChip(
                   label: 'Scan ID',
-                  value: 'ID Staff',
+                  value: 'ID Karyawan',
                   icon: Icons.qr_code_2_rounded,
                 ),
               ),
@@ -974,7 +974,7 @@ class _AccountTabState extends State<AccountTab> {
               const SizedBox(height: 16),
               RadioListTile<String>(
                 activeColor: AppColors.brandNavy,
-                title: Text('Sound (Bersuara)', style: AppText.body1),
+                title: Text('Bersuara', style: AppText.body1),
                 value: 'Sound',
                 groupValue: _soundNotifMode,
                 onChanged: (val) {
@@ -988,7 +988,7 @@ class _AccountTabState extends State<AccountTab> {
               ),
               RadioListTile<String>(
                 activeColor: AppColors.brandNavy,
-                title: Text('Vibration (Getar)', style: AppText.body1),
+                title: Text('Getar', style: AppText.body1),
                 value: 'Vibration',
                 groupValue: _soundNotifMode,
                 onChanged: (val) {
@@ -1002,7 +1002,7 @@ class _AccountTabState extends State<AccountTab> {
               ),
               RadioListTile<String>(
                 activeColor: AppColors.brandNavy,
-                title: Text('Silent (Hening)', style: AppText.body1),
+                title: Text('Hening', style: AppText.body1),
                 value: 'Silent',
                 groupValue: _soundNotifMode,
                 onChanged: (val) {
@@ -1202,7 +1202,7 @@ class _AccountTabState extends State<AccountTab> {
               (
                 '⏱️',
                 'Pencatatan Real-Time',
-                'Check-in, check-out, dan break tercatat secara langsung'
+                'Absen masuk, absen pulang, mulai/selesai istirahat tercatat secara langsung'
               ),
               (
                 '📊',
@@ -1217,7 +1217,7 @@ class _AccountTabState extends State<AccountTab> {
               (
                 '📱',
                 'Akses Kapan Saja',
-                'Login sekali, gunakan terus sampai kamu logout sendiri'
+                'Masuk sekali, gunakan terus sampai Anda keluar sendiri'
               ),
             ].map((f) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),

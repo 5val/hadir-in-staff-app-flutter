@@ -118,7 +118,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                 fontSize: 10, fontWeight: FontWeight.w700,
                                 color: AppColors.brandNavy, letterSpacing: 1.2,
                               )),
-                          Text('History',
+                          Text('Riwayat',
                               style: AppText.headline2
                                   .copyWith(color: AppColors.slate900)),
                         ],

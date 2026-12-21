@@ -142,7 +142,7 @@ Future<AttendanceEntryResult?> runAttendanceEntry({
       if (!context.mounted) return null;
       if (closed) {
         onMessage('Absensi ${open.tanggal} ditutup pada ${open.jamPulangShift}. '
-            'Sekarang Anda bisa check-in kembali.');
+            'Sekarang Anda bisa absen masuk kembali.');
       }
       return null;
     }
@@ -213,9 +213,9 @@ Future<bool> _confirmHolidayWorkCheckIn(BuildContext context) async {
           'Hari libur${hariIni.namaLibur != null ? ': ${hariIni.namaLibur}' : ''}'),
       content: Text(
         'Anda bekerja di hari libur dengan lembur yang sudah disetujui.$window\n\n'
-        'Seluruh jam kerja Anda hari ini, dari check-in sampai check-out, '
+        'Seluruh jam kerja Anda hari ini, dari absen masuk sampai absen pulang, '
         'dihitung sebagai lembur. Uang makan dan tunjangan harian tidak '
-        'berlaku di hari libur.\n\nLanjut check-in?',
+        'berlaku di hari libur.\n\nLanjut absen masuk?',
       ),
       actions: [
         TextButton(
@@ -223,7 +223,7 @@ Future<bool> _confirmHolidayWorkCheckIn(BuildContext context) async {
             child: const Text('Batal')),
         FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Ya, check-in')),
+            child: const Text('Ya, absen masuk')),
       ],
     ),
   );

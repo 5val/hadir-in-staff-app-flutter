@@ -36,7 +36,7 @@ Future<bool> showEarlyCheckoutDialog(BuildContext context) async {
       ]),
       content: Text(
         'Jam pulang shift Anda pukul $jamPulang. '
-        'Apakah Anda yakin ingin check-out sekarang?',
+        'Apakah Anda yakin ingin absen pulang sekarang?',
         style: GoogleFonts.inter(fontSize: 13, color: AppColors.slate600),
       ),
       actions: [
@@ -50,7 +50,7 @@ Future<bool> showEarlyCheckoutDialog(BuildContext context) async {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: () => Navigator.pop(context, true),
-          child: Text('Ya, Check-Out Sekarang',
+          child: Text('Ya, absen pulang sekarang',
               style: GoogleFonts.inter(fontWeight: FontWeight.w700, color: Colors.white)),
         ),
       ],

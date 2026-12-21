@@ -771,7 +771,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                   GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800)),
         ]),
         content: Text(
-          'Anda belum check-in hari ini, jadi belum bisa check-out.',
+          'Anda belum absen masuk hari ini, jadi belum bisa absen pulang.',
           style: GoogleFonts.inter(fontSize: 13, color: AppColors.slate600),
         ),
         actions: [
@@ -800,7 +800,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
         title: Row(children: [
           const Text('🚫', style: TextStyle(fontSize: 22)),
           const SizedBox(width: 10),
-          Text('Check-In Ditutup',
+          Text('Absen masuk ditutup',
               style:
                   GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w800)),
         ]),
@@ -809,12 +809,12 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Anda sudah check-in hari ini.',
+              'Anda sudah absen masuk hari ini.',
               style: GoogleFonts.inter(fontSize: 13, color: AppColors.slate600),
             ),
             const SizedBox(height: 10),
             Text(
-              'Ingin langsung melakukan check-out?',
+              'Ingin langsung melakukan absen pulang?',
               style: GoogleFonts.inter(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
@@ -847,7 +847,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                 ),
               );
             },
-            label: Text('Lakukan Check-Out',
+            label: Text('Lakukan absen pulang',
                 style: GoogleFonts.inter(
                     fontWeight: FontWeight.w700, color: Colors.white)),
           ),
@@ -930,7 +930,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
       : const Color(0xFFB01E1E);
 
   String get _actionLabel =>
-      widget.actionType == CameraActionType.checkIn ? 'Check-In' : 'Check-Out';
+      widget.actionType == CameraActionType.checkIn ? 'Absen masuk' : 'Absen pulang';
 
   String _fmtTime(DateTime dt) => '${dt.hour.toString().padLeft(2, '0')}:'
       '${dt.minute.toString().padLeft(2, '0')}:'
@@ -1510,9 +1510,9 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                 const SizedBox(height: 8),
                 Text(
                   checkoutBlocked
-                      ? 'Anda belum check-in hari ini'
+                      ? 'Anda belum absen masuk hari ini'
                       : checkinBlocked
-                          ? 'Anda sudah check-in — tap oval untuk Check-Out'
+                          ? 'Anda sudah absen masuk — tap oval untuk absen pulang'
                           : !_cameraReady
                               ? 'Menginisialisasi kamera depan...'
                               : _livenessRunning
@@ -1659,7 +1659,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                 color: Colors.orange, size: 32),
             const SizedBox(height: 8),
             Text(
-              'Anda belum check-in\nhari ini',
+              'Anda belum absen masuk\nhari ini',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                   fontSize: 12,
@@ -1679,7 +1679,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
             const Icon(Icons.block_rounded, color: Colors.orange, size: 28),
             const SizedBox(height: 6),
             Text(
-              'Check-in ditutup\nsetelah pukul 12:00',
+              'Absen masuk ditutup\nsetelah pukul 12:00',
               textAlign: TextAlign.center,
               style: GoogleFonts.inter(
                   fontSize: 11,
@@ -1710,7 +1710,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                     const Icon(Icons.logout_rounded,
                         color: Colors.white, size: 13),
                     const SizedBox(width: 5),
-                    Text('Check-Out',
+                    Text('Absen pulang',
                         style: GoogleFonts.inter(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
@@ -2097,7 +2097,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
                                       color: AppColors.danger.withOpacity(0.2)),
                                 ),
                                 child: Text(
-                                  'Kamu di luar radius kantor. Silakan foto ulang.',
+                                  'Anda di luar radius kantor. Silakan foto ulang.',
                                   style: GoogleFonts.inter(
                                       fontSize: 10,
                                       color: AppColors.danger,

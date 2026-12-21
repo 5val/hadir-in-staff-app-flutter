@@ -403,7 +403,7 @@ class _PasscodeUnlockScreenState extends State<PasscodeUnlockScreen>
       builder: (_) => AlertDialog(
         title: const Text('Keluar dari Akun?'),
         content:
-            Text('Kamu perlu login ulang lain kali.', style: AppText.body2),
+            Text('Anda perlu masuk ulang lain kali.', style: AppText.body2),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),

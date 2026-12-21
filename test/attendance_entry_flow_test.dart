@@ -116,10 +116,10 @@ void main() {
       expect(cameraOpened, 0);
     });
 
-    testWidgets('check-out sebelum jam pulang: "Ya, Check-Out Sekarang" melanjutkan', (tester) async {
+    testWidgets('check-out sebelum jam pulang: "Ya, absen pulang sekarang" melanjutkan', (tester) async {
       final r = await run(tester, CameraActionType.checkOut,
           hooks(afterEarliest: false),
-          tapAfterDialog: 'Ya, Check-Out Sekarang');
+          tapAfterDialog: 'Ya, absen pulang sekarang');
       expect(r, isNotNull);
       expect(cameraOpened, 1);
     });

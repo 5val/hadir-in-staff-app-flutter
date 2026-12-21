@@ -12,7 +12,7 @@ class ProfileService {
   static Future<StaffProfile> fetchMyProfile() async {
     final staffId = await SessionService.getStaffId();
     if (staffId == null || staffId.isEmpty) {
-      throw ApiException('Sesi tidak ditemukan. Silakan login kembali.');
+      throw ApiException('Sesi tidak ditemukan. Silakan masuk kembali.');
     }
     final res = await ApiClient.instance.get('/mobile/staff/$staffId/profile');
     final profile = StaffProfile.fromJson(res.asMap);

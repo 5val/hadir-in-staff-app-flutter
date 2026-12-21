@@ -444,7 +444,7 @@ class _SalaryScreenState extends State<SalaryScreen> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('FINANCIAL STATEMENT',
+                      Text('RINCIAN GAJI',
                           style: GoogleFonts.inter(
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
@@ -661,7 +661,7 @@ class _SalaryScreenState extends State<SalaryScreen> {
                   color: Colors.white, size: 26),
             ),
             const SizedBox(height: 14),
-            Text('Total Take Home Pay',
+            Text('Total gaji bersih',
                 style: GoogleFonts.inter(
                   fontSize: 12,
                   color: Colors.white.withOpacity(0.75),
@@ -1106,7 +1106,7 @@ class _SalaryDetailScreenState extends State<SalaryDetailScreen> {
       setState(() => slip = fromServer ??
           slip.copyWith(
             statusSlip: 'ditolak',
-            alasanTolak: 'Persetujuan dibatalkan staff: $alasan',
+            alasanTolak: 'Persetujuan dibatalkan karyawan: $alasan',
             bisaUnduh: false,
             bisaBatalSetuju: false,
             ditolakAt: DateTime.now(),
@@ -1632,7 +1632,7 @@ class _SalaryDetailScreenState extends State<SalaryDetailScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('FINANCIAL STATEMENT',
+                        Text('RINCIAN GAJI',
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -1642,7 +1642,7 @@ class _SalaryDetailScreenState extends State<SalaryDetailScreen> {
                         Row(
                           children: [
                             Flexible(
-                              child: Text('Detail Salary',
+                              child: Text('Rincian Gaji',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: AppText.headline2
@@ -1877,7 +1877,7 @@ class _SalaryDetailScreenState extends State<SalaryDetailScreen> {
             ],
           ),
           const SizedBox(height: 20),
-          Text('Take Home Pay',
+          Text('Gaji bersih',
               style: GoogleFonts.inter(
                   fontSize: 12, color: Colors.white.withOpacity(0.7))),
           const SizedBox(height: 6),
@@ -2554,7 +2554,7 @@ class _SalaryDetailScreenState extends State<SalaryDetailScreen> {
           //     ),
           //   ),
           _divider(),
-          _summaryRow('Take Home Pay', _fmt(slip.netSalary),
+          _summaryRow('Gaji bersih', _fmt(slip.netSalary),
               isTotal: true, markers: _markers(const ['umum:thp', 'col:gajiNetto'])),
         ],
       ),
@@ -2964,7 +2964,7 @@ const _slipSteps = [
       'Ditolak & direvisi HR (bila ada)',
       'Bila Anda menolak, HR memperbaiki lalu mengirim ulang. Penolakan hanya bisa sekali. '
           'Di rincian slip, tanda berikut muncul di samping baris:'),
-  _SlipStep(Icons.verified_rounded, 'Staff menyetujui',
+  _SlipStep(Icons.verified_rounded, 'Karyawan menyetujui',
       'Anda menyetujui slip, slip terkunci dan bisa diunduh.'),
   _SlipStep(Icons.hourglass_top_rounded, 'Disetujui untuk dicairkan',
       'Kantor menyetujui pencairan slip. Gaji segera ditransfer.'),

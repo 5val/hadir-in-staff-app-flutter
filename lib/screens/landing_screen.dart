@@ -70,7 +70,7 @@ class _LandingScreenState extends State<LandingScreen>
                       Image.asset(AppAssets.logoFull, height: 52, fit: BoxFit.contain),
                       const SizedBox(height: 8),
                       Text(
-                        'Sistem Kehadiran & HR Karyawan',
+                        'Aplikasi Kehadiran & HR Karyawan',
                         style: GoogleFonts.inter(
                             fontSize: 13, color: AppColors.slate600),
                       ),
@@ -100,7 +100,7 @@ class _LandingScreenState extends State<LandingScreen>
                         style: AppText.headline2.copyWith(color: AppColors.brandNavy)),
                     const SizedBox(height: 5),
                     Text(
-                      'Apa yang ingin kamu lakukan hari ini?',
+                      'Apa yang ingin Anda lakukan hari ini?',
                       style: AppText.body2, textAlign: TextAlign.center,
                     ),
                   ],
@@ -118,8 +118,8 @@ class _LandingScreenState extends State<LandingScreen>
                       position: _card1Slide,
                       child: _ActionCard(
                         icon: Icons.fingerprint_rounded,
-                        title: 'Check-in / Check-out',
-                        subtitle: 'Catat kehadiran harian kamu',
+                        title: 'Absen masuk / absen pulang',
+                        subtitle: 'Catat kehadiran harian Anda',
                         badge: null,
                         accentColor: AppColors.brandNavy,
                         bgColor: AppColors.brandNavy.withOpacity(0.07),
@@ -134,7 +134,7 @@ class _LandingScreenState extends State<LandingScreen>
                       position: _card2Slide,
                       child: _ActionCard(
                         icon: Icons.event_note_rounded,
-                        title: 'Cuti & Izin',
+                        title: 'Izin & Cuti',
                         subtitle: 'Ajukan cuti atau izin',
                         accentColor: AppColors.brandCyanDark,
                         bgColor: AppColors.brandCyan.withOpacity(0.08),
@@ -162,7 +162,7 @@ class _LandingScreenState extends State<LandingScreen>
                       context: context,
                       builder: (_) => AlertDialog(
                         title: const Text('Keluar dari Akun?'),
-                        content: Text('Kamu perlu login ulang lain kali.',
+                        content: Text('Anda perlu masuk ulang lain kali.',
                             style: AppText.body2),
                         actions: [
                           TextButton(onPressed: () => Navigator.pop(context, false),

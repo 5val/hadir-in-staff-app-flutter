@@ -99,7 +99,7 @@ class _BreakScreenState extends State<BreakScreen> with TickerProviderStateMixin
         icon: const Text('⏰', style: TextStyle(fontSize: 38)),
         title: Text('5 Menit Lagi!',
             style: TextStyle(color: AppColors.warning), textAlign: TextAlign.center),
-        content: Text('Waktu istirahatmu hampir habis.\nSiapkan diri untuk kembali bekerja.',
+        content: Text('Waktu istirahat Anda hampir habis.\nSiapkan diri untuk kembali bekerja.',
             style: AppText.body2, textAlign: TextAlign.center),
         actionsAlignment: MainAxisAlignment.center,
         actions: [
@@ -141,7 +141,7 @@ class _BreakScreenState extends State<BreakScreen> with TickerProviderStateMixin
       builder: (_) => AlertDialog(
         title: const Text('Akhiri Istirahat?'),
         content: Text(
-          'Kamu masih memiliki ${_fmtTime(_secondsRemaining)} waktu istirahat. Yakin kembali bekerja?',
+          'Anda masih memiliki ${_fmtTime(_secondsRemaining)} waktu istirahat. Yakin kembali bekerja?',
           style: AppText.body2,
         ),
         actions: [

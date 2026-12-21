@@ -279,7 +279,7 @@ void main() {
 
       expect(barang.amount, 300000);
       expect(barang.excludedFromThp, isTrue);
-      expect(barang.noteWithThpNotice, contains('tidak termasuk Take Home Pay'));
+      expect(barang.noteWithThpNotice, contains('tidak termasuk gaji bersih'));
     });
 
     test('tunjangan bentuk uang TIDAK ditandai di luar THP', () {

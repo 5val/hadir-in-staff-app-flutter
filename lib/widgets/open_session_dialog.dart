@@ -40,7 +40,7 @@ Future<bool> showOpenSessionDialog(
               color: AppColors.danger, size: 22),
           const SizedBox(width: 10),
           Expanded(
-            child: Text('Belum Check-Out',
+            child: Text('Belum absen pulang',
                 style: GoogleFonts.inter(
                     fontSize: 17, fontWeight: FontWeight.w800)),
           ),
@@ -58,7 +58,7 @@ Future<bool> showOpenSessionDialog(
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.pop(context, true),
-          child: Text('Check-Out Sekarang',
+          child: Text('Absen pulang sekarang',
               style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
         ),
       ],
@@ -94,16 +94,16 @@ Future<bool> showOpenSessionDialog(
 String openSessionExplanation(OpenAttendanceSession open) {
   final pembuka = open.lupaBreakOut
       ? 'Absensi tanggal ${open.tanggal} masih terbuka: istirahat dan '
-          'check-out Anda belum ditutup.'
-      : 'Absensi tanggal ${open.tanggal} masih terbuka: Anda belum check-out.';
+          'absen pulang Anda belum ditutup.'
+      : 'Absensi tanggal ${open.tanggal} masih terbuka: Anda belum absen pulang.';
 
   final jamKeterangan = open.isPreviousDay
       ? 'pukul ${open.jamPulangShift} (jam pulang shift)'
       : 'sesuai jam sekarang';
   final aturan = open.lupaBreakOut
-      ? 'Selesai istirahat dan check-out akan dicatat $jamKeterangan, tanpa '
+      ? 'Selesai istirahat dan absen pulang akan dicatat $jamKeterangan, tanpa '
           'lembur — karena Anda lupa menutupnya, bukan bekerja lembur.'
-      : 'Check-out akan dicatat $jamKeterangan, tanpa lembur.';
+      : 'Absen pulang akan dicatat $jamKeterangan, tanpa lembur.';
   return '$pembuka\n\n$aturan\n\n'
-      'Anda harus check-out dulu sebelum bisa check-in kembali.';
+      'Anda harus absen pulang dulu sebelum bisa absen masuk kembali.';
 }

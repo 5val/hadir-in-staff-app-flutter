@@ -99,7 +99,7 @@ class _SubscriptionBlockedScreenState extends State<SubscriptionBlockedScreen> {
     try {
       final phone = (await SessionService.getSavedPhone()).trim();
       if (phone.isEmpty) {
-        _toast('Nomor HP tidak diketahui. Keluar lalu login ulang dengan '
+        _toast('Nomor HP tidak diketahui. Keluar lalu masuk ulang dengan '
             'nomor HP Anda.');
         return;
       }

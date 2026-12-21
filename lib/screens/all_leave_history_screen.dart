@@ -36,7 +36,7 @@ class _AllLeaveHistoryScreenState extends State<AllLeaveHistoryScreen> {
               size: 18, color: AppColors.white),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Riwayat Pengajuanmu',
+        title: Text('Riwayat Pengajuan Anda',
             style: AppText.headline3.copyWith(color: AppColors.white)),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),

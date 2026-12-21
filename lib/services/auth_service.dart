@@ -254,7 +254,7 @@ class AuthService {
       data['staff'] is Map ? Map<String, dynamic>.from(data['staff'] as Map) : {},
     );
     if (token.isEmpty || staff.id.isEmpty) {
-      throw ApiException('Respons login tidak valid dari server.');
+      throw ApiException('Respons masuk tidak valid dari server. Coba lagi.');
     }
 
     await SessionService.saveToken(token);

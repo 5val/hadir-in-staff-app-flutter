@@ -165,7 +165,7 @@ class _SlipBuktiScreenState extends State<SlipBuktiScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('FINANCIAL STATEMENT',
+                        Text('RINCIAN GAJI',
                             style: GoogleFonts.inter(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,

@@ -64,7 +64,7 @@ class PushNotificationService {
         'hadirin_absensi${d.channelSuffix}',
         'Pengingat Absensi (${d.modeLabel})',
         description:
-            'Pengingat check-out, batas maksimal lembur, dan istirahat yang belum '
+            'Pengingat absen pulang, batas maksimal lembur, dan istirahat yang belum '
             'ditutup.',
         importance: Importance.max,
         playSound: d.playSound,

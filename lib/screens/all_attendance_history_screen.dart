@@ -479,7 +479,7 @@ class _AllAttendanceHistoryScreenState
                                 Row(
                                   children: [
                                     _HistoryTimeCol(
-                                      label: 'Check In',
+                                      label: 'Absen masuk',
                                       value: rec.checkIn != null
                                           ? _fmtHM24(rec.checkIn!)
                                           : '--:--',
@@ -491,8 +491,8 @@ class _AllAttendanceHistoryScreenState
                                       // kalender berikutnya (kolom
                                       // `tanggalKeluar`, 2026-09-11).
                                       label: rec.checkoutNextDay
-                                          ? 'Check Out (+1 hari)'
-                                          : 'Check Out',
+                                          ? 'Absen pulang (+1 hari)'
+                                          : 'Absen pulang',
                                       value: rec.checkOut != null
                                           ? _fmtHM24(rec.checkOut!)
                                           : '--:--',

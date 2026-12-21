@@ -737,7 +737,7 @@ class SalaryComponent {
   /// di layar, badge "Di luar THP" yang membawa informasi ini.
   String get noteWithThpNotice {
     if (!excludedFromThp) return note;
-    const notice = 'tidak termasuk Take Home Pay';
+    const notice = 'tidak termasuk gaji bersih';
     return note.isEmpty ? notice : '$note — $notice';
   }
 }
@@ -1043,7 +1043,7 @@ class SalarySlip {
     // ── Pendapatan pokok ──────────────────────────────────────
     add(SalaryGroup.pendapatanPokok, 'col:gajiPokok', 'Gaji Pokok', '', gi('gajiPokok'));
     add(SalaryGroup.pendapatanPokok, 'col:bonusTepat', 'Bonus Tepat Waktu',
-        'Per hari check-in tepat waktu', gi('bonusTepat'));
+        'Per hari absen masuk tepat waktu', gi('bonusTepat'));
     add(SalaryGroup.pendapatanPokok, 'col:bonusKehadiran', 'Bonus Kehadiran',
         'Hadir penuh (hari izin tidak membatalkan)', gi('bonusKehadiran'));
     add(SalaryGroup.pendapatanPokok, 'col:lemburTotal', 'Lembur', '${gi('lemburJam')} jam',
@@ -1108,7 +1108,7 @@ class SalarySlip {
     // — sebagian ditanggung perusahaan, sebagian dipotong dari gaji staff).
     // Dulu selalu 0 sehingga baris ini praktis tidak pernah tampil.
     add(SalaryGroup.potongan, 'col:potonganBPJS', 'Potongan BPJS',
-        'BPJS bagian staff (dipotong dari gaji)', gi('potonganBPJS'));
+        'BPJS bagian karyawan (dipotong dari gaji)', gi('potonganBPJS'));
 
     final bank = AppSession.staff?.namaBank ?? '';
 
@@ -2012,8 +2012,8 @@ class SampleData {
     ),
     AppNotification(
       id: 'N003',
-      title: 'Pengingat Check-out',
-      message: 'Jangan lupa check-out sebelum meninggalkan kantor.',
+      title: 'Pengingat absen pulang',
+      message: 'Jangan lupa absen pulang sebelum meninggalkan kantor.',
       type: NotificationType.reminder,
       createdAt: DateTime.now().subtract(const Duration(days: 1)),
       isRead: true,
@@ -2045,22 +2045,22 @@ class SampleData {
 
   static const List<String> motivationalMessages = [
     "Selamat datang! Hari yang produktif menanti. 🌟",
-    "Semangat! Kamu bisa melewati hari ini dengan luar biasa! 💪",
+    "Semangat! Anda pasti bisa melewati hari ini dengan luar biasa! 💪",
     "Setiap langkah kecil membawa perubahan besar. Ayo mulai! 🚀",
-    "Kamu adalah bintang tim kami. Tetap bersinar! ⭐",
-    "Hari baru, peluang baru. Let's make it count! 🎯",
+    "Anda adalah bintang tim kami. Tetap bersinar! ⭐",
+    "Hari baru, peluang baru. Jadikan hari ini berarti! 🎯",
   ];
 
   static const List<String> breakMessages = [
-    "Let's get some rest now! Kamu sudah bekerja keras. 🌿",
+    "Saatnya istirahat sejenak. Anda sudah bekerja keras. 🌿",
     "Waktu istirahat adalah investasi produktivitas. Nikmati! ☕",
-    "Recharge your energy — kamu butuh ini! 🔋",
+    "Isi ulang tenaga Anda, istirahat ini layak Anda dapatkan! 🔋",
   ];
 
   static const List<String> checkoutMessages = [
-    "Thank you for today! Kamu luar biasa. 🙌",
+    "Terima kasih untuk hari ini! Anda luar biasa. 🙌",
     "Kerja keras hari ini sudah tercatat. Sampai besok! 🌙",
-    "Great job! Istirahat yang baik ya malam ini. ⭐",
+    "Kerja bagus! Istirahat yang baik ya malam ini. ⭐",
   ];
 }
 
