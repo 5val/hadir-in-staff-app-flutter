@@ -155,10 +155,11 @@ class ApiClient {
           {Object? body,
           bool auth = true,
           bool logoutOn401 = true,
-          Duration? timeout}) =>
+          Duration? timeout,
+          Map<String, String>? headers}) =>
       _send(
           () async => http.post(_uri(path),
-              headers: await _headers(auth: auth),
+              headers: {...await _headers(auth: auth), ...?headers},
               body: jsonEncode(body ?? {})),
           auth: auth && logoutOn401,
           writePath: auth ? path : null,

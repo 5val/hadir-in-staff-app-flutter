@@ -214,7 +214,10 @@ void main() {
         accuracy: 12.4,
         liveness: {'status': 'lolos'},
         fotoPath: photo.path,
+        // Idempotency-Key of the online attempt is reused as idKejadian.
+        idKejadian: '11111111-2222-4333-8444-555555555555',
       );
+      expect(e.idKejadian, '11111111-2222-4333-8444-555555555555');
       expect(e.elapsedSinceAnchorMs, 60000);
       expect(e.fotoPath, isNot(photo.path));
       expect(File(e.fotoPath!).existsSync(), isTrue);

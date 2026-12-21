@@ -31,6 +31,7 @@ class OfflineAttendance {
     double? accuracy,
     bool lokasiPalsu = false,
     Map<String, dynamic>? liveness,
+    String? idKejadian,
   }) async {
     final p = policy ?? await AttendanceService.policy();
     if (!p.izinkanOffline) return null;
@@ -71,6 +72,7 @@ class OfflineAttendance {
         lokasiPalsu: lokasiPalsu,
         liveness: liveness,
         fotoPath: fotoPath,
+        idKejadian: idKejadian,
       );
     } on OfflineRecordException catch (e) {
       throw ApiException(e.message);

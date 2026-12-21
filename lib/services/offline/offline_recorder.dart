@@ -63,6 +63,7 @@ class OfflineRecorder {
     bool lokasiPalsu = false,
     Map<String, dynamic>? liveness,
     String? fotoPath,
+    String? idKejadian,
     OfflineQueue? queue,
     DateTime? now,
   }) async {
@@ -91,7 +92,9 @@ class OfflineRecorder {
     final elapsedSince = anchor.elapsedSince(nowElapsed, nowBoot);
     final trusted = anchor.trustedNow(nowElapsed, nowBoot);
     final jamHp = formatWithOffset(wall);
-    final id = uuidV4();
+    // Dipakai ulang dari percobaan online (header Idempotency-Key) bila ada,
+    // supaya server mengenali absen yang sama dan tidak menggandakannya.
+    final id = idKejadian ?? uuidV4();
     final urutan = await q.reserveUrutan();
 
     // Foto: salin terkompresi ke penyimpanan privat app; tanda tangan memuat

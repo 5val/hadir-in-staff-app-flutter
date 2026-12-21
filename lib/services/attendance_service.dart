@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 
 import '../config/testing_config.dart';
 import '../models/attendance_policy.dart';
@@ -120,6 +120,44 @@ class AttendanceService {
     });
   }
 
+  /// Nama header idempotensi absen online (kontrak sprint7 A.5b).
+  static const idempotencyHeader = 'Idempotency-Key';
+
+  /// POST absen online dengan `Idempotency-Key` (UUID v4 yang sama dengan
+  /// `idKejadian` bila absen ini jatuh ke antrean offline). Respons yang
+  /// diputar ulang server (`Idempotency-Replayed: true`) berbentuk sukses
+  /// biasa, jadi tidak perlu penanganan khusus.
+  static Future<ApiResponse> _postIdempotent(String path, String? key,
+      {Object? body}) async {
+    try {
+      return await ApiClient.instance.post(path,
+          body: body,
+          timeout: submitTimeout,
+          headers: {if (key != null) idempotencyHeader: key});
+    } on ApiException catch (e) {
+      final mapped = mapIdempotencyError(e);
+      if (mapped != null) {
+        debugPrint('Idempotency-Key ditolak (${e.statusCode}): ${e.message}');
+        throw mapped;
+      }
+      rethrow;
+    }
+  }
+
+  /// 400 "Idempotency-Key harus berupa UUID v4" dan 409 "Idempotency-Key
+  /// sudah dipakai ..." -> galat umum. Null bila bukan galat idempotensi
+  /// (409 sesi menggantung dsb. tidak disentuh).
+  @visibleForTesting
+  static ApiException? mapIdempotencyError(ApiException e) {
+    if ((e.statusCode == 400 || e.statusCode == 409) &&
+        e.message.contains('Idempotency-Key')) {
+      return ApiException(
+          'Absen belum dapat diproses. Silakan coba lagi.',
+          statusCode: e.statusCode);
+    }
+    return null;
+  }
+
   /// Susun body check-in/check-out (murni, bisa diuji).
   ///
   /// - foto: hanya bila ada; `fotoMimeType` menyertainya.
@@ -167,6 +205,7 @@ class AttendanceService {
     double? accuracy,
     bool? lokasiPalsu,
     LivenessReport? liveness,
+    String? idempotencyKey,
   }) async {
     final id = await _staffId();
     final foto = await _encodePhoto(fotoMasuk);
@@ -176,9 +215,9 @@ class AttendanceService {
     // dikirim, dan backend memakai jam SERVER seperti biasa.
     final jamTesting = TestingConfig.checkInTimeOverride;
 
-    final res = await ApiClient.instance.post(
+    final res = await _postIdempotent(
       '/mobile/staff/$id/attendance/check-in',
-      timeout: submitTimeout,
+      idempotencyKey,
       body: buildCheckBody(
         isCheckIn: true,
         fotoBase64: foto,
@@ -202,6 +241,7 @@ class AttendanceService {
     double? accuracy,
     bool? lokasiPalsu,
     LivenessReport? liveness,
+    String? idempotencyKey,
   }) async {
     final id = await _staffId();
     final foto = await _encodePhoto(fotoKeluar);
@@ -209,9 +249,9 @@ class AttendanceService {
     // TESTING — lihat catatan `time` di [checkIn].
     final jamTesting = TestingConfig.checkOutTimeOverride;
 
-    final res = await ApiClient.instance.post(
+    final res = await _postIdempotent(
       '/mobile/staff/$id/attendance/check-out',
-      timeout: submitTimeout,
+      idempotencyKey,
       body: buildCheckBody(
         isCheckIn: false,
         fotoBase64: foto,
@@ -228,21 +268,19 @@ class AttendanceService {
   }
 
   /// Mulai istirahat. Server yang mencatat waktunya.
-  static Future<AttendanceRecord> breakIn() async {
+  static Future<AttendanceRecord> breakIn({String? idempotencyKey}) async {
     final id = await _staffId();
-    final res = await ApiClient.instance.post(
-        '/mobile/staff/$id/attendance/break-in',
-        timeout: submitTimeout);
+    final res = await _postIdempotent(
+        '/mobile/staff/$id/attendance/break-in', idempotencyKey);
     return AttendanceRecord.fromApi(res.asMap);
   }
 
   /// Selesai istirahat — server menghitung durasinya dan menambahkannya ke
   /// `Attendance.breakDurasi` (akumulatif bila istirahat lebih dari sekali).
-  static Future<AttendanceRecord> breakOut() async {
+  static Future<AttendanceRecord> breakOut({String? idempotencyKey}) async {
     final id = await _staffId();
-    final res = await ApiClient.instance.post(
-        '/mobile/staff/$id/attendance/break-out',
-        timeout: submitTimeout);
+    final res = await _postIdempotent(
+        '/mobile/staff/$id/attendance/break-out', idempotencyKey);
     return AttendanceRecord.fromApi(res.asMap);
   }
 

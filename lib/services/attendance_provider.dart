@@ -9,6 +9,7 @@ import 'liveness_challenge.dart';
 import 'offline/offline_attendance.dart';
 import 'offline/offline_overlay.dart';
 import 'offline/offline_queue.dart';
+import 'offline/offline_recorder.dart';
 import 'offline/offline_sync.dart';
 import 'session_service.dart';
 import 'calendar_service.dart';
@@ -801,6 +802,10 @@ class AttendanceProvider extends ChangeNotifier {
         '(kedip lalu toleh). Silakan tekan absen lagi.');
   }
 
+  /// UUID v4 baru untuk satu aksi absen (header `Idempotency-Key` = `idKejadian`).
+  @visibleForTesting
+  static String newIdempotencyKey() => OfflineRecorder.uuidV4();
+
   /// Saat server tidak terjangkau dan kebijakan mengizinkan absen offline,
   /// kejadian masuk antrean dan state langsung mencerminkannya
   /// ([AttendanceSubmitResult.queued]). Pengecekan lokal yang gagal melempar
@@ -814,6 +819,7 @@ class AttendanceProvider extends ChangeNotifier {
     double? accuracy,
     bool? lokasiPalsu,
     LivenessReport? liveness,
+    String? idKejadian,
   }) async {
     if (!cause.isNetworkError) throw await _explainPolicyError(cause);
     final queued = await OfflineAttendance.tryQueue(
@@ -825,6 +831,7 @@ class AttendanceProvider extends ChangeNotifier {
       accuracy: accuracy,
       lokasiPalsu: lokasiPalsu ?? false,
       liveness: liveness?.toJson(),
+      idKejadian: idKejadian,
     );
     if (queued == null) throw cause;
     _offlineStaffId ??= queued.staffId;
@@ -842,9 +849,13 @@ class AttendanceProvider extends ChangeNotifier {
     bool? lokasiPalsu,
     LivenessReport? liveness,
   }) async {
+    // Dibuat SEBELUM percobaan online dan dipakai ulang sebagai idKejadian
+    // bila jatuh ke antrean offline (kontrak sprint7 A.5b).
+    final idKey = newIdempotencyKey();
     final AttendanceRecord rec;
     try {
       rec = await AttendanceService.checkIn(
+        idempotencyKey: idKey,
         fotoMasuk: fotoPath,
         latitude: latitude,
         longitude: longitude,
@@ -855,6 +866,7 @@ class AttendanceProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       return _queueOrThrow(e,
           jenis: QueuedEvent.jenisMasuk,
+          idKejadian: idKey,
           fotoPath: fotoPath,
           latitude: latitude,
           longitude: longitude,
@@ -875,9 +887,11 @@ class AttendanceProvider extends ChangeNotifier {
     bool? lokasiPalsu,
     LivenessReport? liveness,
   }) async {
+    final idKey = newIdempotencyKey();
     final AttendanceRecord rec;
     try {
       rec = await AttendanceService.checkOut(
+        idempotencyKey: idKey,
         fotoKeluar: fotoPath,
         latitude: latitude,
         longitude: longitude,
@@ -888,6 +902,7 @@ class AttendanceProvider extends ChangeNotifier {
     } on ApiException catch (e) {
       return _queueOrThrow(e,
           jenis: QueuedEvent.jenisPulang,
+          idKejadian: idKey,
           fotoPath: fotoPath,
           latitude: latitude,
           longitude: longitude,
@@ -901,21 +916,27 @@ class AttendanceProvider extends ChangeNotifier {
 
   /// Mulai istirahat (tercatat di DB, bukan hanya di memori app).
   Future<AttendanceSubmitResult> startBreakRemote() async {
+    final idKey = newIdempotencyKey();
     try {
-      hydrateFromToday(await AttendanceService.breakIn());
+      hydrateFromToday(
+          await AttendanceService.breakIn(idempotencyKey: idKey));
       return AttendanceSubmitResult.sent;
     } on ApiException catch (e) {
-      return _queueOrThrow(e, jenis: QueuedEvent.jenisMulaiIstirahat);
+      return _queueOrThrow(e,
+          jenis: QueuedEvent.jenisMulaiIstirahat, idKejadian: idKey);
     }
   }
 
   /// Selesai istirahat — server menghitung & menambah `breakDurasi`.
   Future<AttendanceSubmitResult> endBreakRemote() async {
+    final idKey = newIdempotencyKey();
     try {
-      hydrateFromToday(await AttendanceService.breakOut());
+      hydrateFromToday(
+          await AttendanceService.breakOut(idempotencyKey: idKey));
       return AttendanceSubmitResult.sent;
     } on ApiException catch (e) {
-      return _queueOrThrow(e, jenis: QueuedEvent.jenisSelesaiIstirahat);
+      return _queueOrThrow(e,
+          jenis: QueuedEvent.jenisSelesaiIstirahat, idKejadian: idKey);
     }
   }
 
