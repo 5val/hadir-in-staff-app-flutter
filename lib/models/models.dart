@@ -1596,7 +1596,7 @@ String notificationFallbackTitle(String rawType, {String title = '', String body
       rawType.startsWith('pencairan_')) {
     return 'Slip gaji';
   }
-  if (rawType.startsWith('leave_')) return 'Cuti & izin';
+  if (rawType.startsWith('leave_')) return 'Izin & cuti';
   if (rawType.startsWith('lembur_')) return 'Lembur';
   final b = body.trim();
   if (b.isNotEmpty) {
