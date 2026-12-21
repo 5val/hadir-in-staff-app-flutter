@@ -47,6 +47,10 @@ dependencies:
   # (di-gitignore, minta ke pemilik project) dan menyalakan Firebase.
   firebase_core: ^4.14.0
   firebase_messaging: ^16.6.0
+  # Sprint 7 (absen offline): HMAC-SHA256 tanda tangan kejadian + SHA-256 foto +
+  # PBKDF2 verifikator passcode lokal. Sudah ada di pubspec.lock sebagai
+  # dependensi transitif; kini dipakai langsung.
+  crypto: ^3.0.3
 
 dev_dependencies:
   flutter_test:
