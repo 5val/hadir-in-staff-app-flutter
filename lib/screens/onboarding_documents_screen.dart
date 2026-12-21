@@ -763,6 +763,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
                     child: UploadedFileImage(
                       localPath: null,
                       remoteUrl: fileUrl,
+                      isDocument: true,
                       fit: BoxFit.contain,
                       borderRadius: 0,
                     ),
@@ -969,6 +970,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
                               child: UploadedFileImage(
                                 localPath: null,
                                 remoteUrl: _reusable[doc.jenis]!.fileUrl,
+                                isDocument: true,
                               ),
                             ),
                           ),
@@ -1056,6 +1058,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
                         child: UploadedFileImage(
                           localPath: null,
                           remoteUrl: doc.fileUrl,
+                          isDocument: true,
                         ),
                       ),
                     ),
@@ -1221,6 +1224,7 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
                   child: UploadedFileImage(
                     localPath: draft.reuse ? null : draft.filePath,
                     remoteUrl: draft.reuse ? draft.reuseFileUrl : '',
+                    isDocument: true,
                   ),
                 ),
               ),

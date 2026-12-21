@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
-import '../config/api_config.dart';
+import '../services/file_access.dart';
 import '../services/session_service.dart';
 import '../theme/app_theme.dart';
 
@@ -24,8 +24,8 @@ import '../theme/app_theme.dart';
 ///   1. URL Google Drive — file PRIVAT, tidak bisa dipakai `Image.network`
 ///      langsung. Harus lewat proxy terautentikasi
 ///      `GET /api/mobile/files/:fileId` dengan token staff.
-///   2. `/uploads/...` — fallback disk lokal server, disajikan
-///      `express.static` tanpa auth, cukup diberi prefix origin backend.
+///   2. `/uploads/...` — disk lokal server. Sejak sprint 7 PRIVAT: tanpa
+///      `Authorization: Bearer` server menjawab 404.
 ///   3. URL absolut lain (mis. data contoh) — dipakai apa adanya.
 class UploadedFileImage extends StatefulWidget {
   /// Path file di HP untuk unggahan yang baru saja dilakukan. Null bila widget
@@ -44,12 +44,17 @@ class UploadedFileImage extends StatefulWidget {
   /// Radius sudut. 0 untuk penampil layar penuh.
   final double borderRadius;
 
+  /// Berkas yang dilihat adalah dokumen (bukan foto): memengaruhi teks saat
+  /// file tidak bisa dimuat.
+  final bool isDocument;
+
   const UploadedFileImage({
     super.key,
     required this.localPath,
     required this.remoteUrl,
     this.fit = BoxFit.cover,
     this.borderRadius = 10,
+    this.isDocument = false,
   });
 
   @override
@@ -57,22 +62,25 @@ class UploadedFileImage extends StatefulWidget {
 }
 
 class _UploadedFileImageState extends State<UploadedFileImage> {
-  /// Header Authorization untuk foto yang harus lewat proxy. Null selama
-  /// token belum terbaca dari secure storage.
-  Map<String, String>? _authHeaders;
+  /// Token staff untuk header Authorization. Null selama belum terbaca dari
+  /// secure storage.
+  String? _token;
+
+  bool get _needsToken {
+    final r = FileAccess.resolve(widget.remoteUrl, 'x');
+    return r != null && r.headers.isNotEmpty;
+  }
 
   @override
   void initState() {
     super.initState();
-    if (_driveFileId(widget.remoteUrl) != null) _loadToken();
+    if (_needsToken) _loadToken();
   }
 
   @override
   void didUpdateWidget(covariant UploadedFileImage old) {
     super.didUpdateWidget(old);
-    if (old.remoteUrl != widget.remoteUrl &&
-        _driveFileId(widget.remoteUrl) != null &&
-        _authHeaders == null) {
+    if (old.remoteUrl != widget.remoteUrl && _token == null && _needsToken) {
       _loadToken();
     }
   }
@@ -80,30 +88,38 @@ class _UploadedFileImageState extends State<UploadedFileImage> {
   Future<void> _loadToken() async {
     final token = await SessionService.getToken();
     if (!mounted || token == null || token.isEmpty) return;
-    setState(() => _authHeaders = {'Authorization': 'Bearer $token'});
+    setState(() => _token = token);
   }
-
-  /// Ambil file id dari bentuk-bentuk URL yang biasa dibagikan Drive.
-  /// Null bila `url` sama sekali bukan URL Drive.
-  static String? _driveFileId(String url) {
-    if (url.isEmpty) return null;
-    for (final re in [
-      RegExp(r'/file/d/([a-zA-Z0-9_-]{10,})'),
-      RegExp(r'/d/([a-zA-Z0-9_-]{10,})'),
-      RegExp(r'[?&]id=([a-zA-Z0-9_-]{10,})'),
-    ]) {
-      final m = re.firstMatch(url);
-      if (m != null) return m.group(1);
-    }
-    return null;
-  }
-
-  /// Origin backend tanpa akhiran `/api` — untuk aset statis `/uploads/...`.
-  static String get _origin =>
-      ApiConfig.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
 
   Widget get _placeholder =>
       const Icon(Icons.person_rounded, color: AppColors.slate400, size: 32);
+
+  /// File ada di server tetapi tidak bisa dimuat (404 / tidak berwenang /
+  /// jaringan): tampilkan teks, jangan crash.
+  Widget get _unavailable => Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.broken_image_outlined,
+                    color: AppColors.slate400, size: 28),
+                const SizedBox(height: 4),
+                Text(
+                  widget.isDocument
+                      ? FileAccess.dokumenTidakTersedia
+                      : FileAccess.fotoTidakTersedia,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                      color: AppColors.slate400, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -127,26 +143,19 @@ class _UploadedFileImageState extends State<UploadedFileImage> {
     final url = widget.remoteUrl;
     if (url.isEmpty) return _placeholder;
 
-    final driveId = _driveFileId(url);
-    final String src;
-    if (driveId != null) {
-      // Tanpa token, request ke proxy pasti 401 — tampilkan placeholder saja
-      // sampai token terbaca daripada memicu error jaringan yang sia-sia.
-      if (_authHeaders == null) return _placeholder;
-      src = '${ApiConfig.baseUrl}/mobile/files/$driveId';
-    } else if (url.startsWith('/')) {
-      src = '$_origin$url';
-    } else {
-      src = url;
-    }
+    // Tanpa token request ke server pasti 404/401 — tampilkan placeholder
+    // sampai token terbaca daripada memicu error jaringan yang sia-sia.
+    if (_needsToken && _token == null) return _placeholder;
+    final ref = FileAccess.resolve(url, _token);
+    if (ref == null) return _placeholder;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(widget.borderRadius),
       child: Image.network(
-        src,
+        ref.url,
         fit: widget.fit,
-        headers: driveId != null ? _authHeaders : null,
-        errorBuilder: (_, __, ___) => _placeholder,
+        headers: ref.headers.isEmpty ? null : ref.headers,
+        errorBuilder: (_, __, ___) => _unavailable,
         loadingBuilder: (context, child, progress) {
           if (progress == null) return child;
           return const Center(
