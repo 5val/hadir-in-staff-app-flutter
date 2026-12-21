@@ -61,6 +61,7 @@ Folder `lib/screens copy/` dan `pubspec copy.yaml` yang disebut di catatan lama 
 - **Gerbang langganan/akun (Sprint 4 Fase 1, 2026-11-16):** 403 ber-`code` (`SUBSCRIPTION_READ_ONLY|LOCKED|ARCHIVED`, `STAFF_SUSPENDED`) ditangani global oleh `services/subscription_gate.dart` lewat `ApiClient._failure` (locked/archived/suspended -> `SubscriptionBlockedScreen`; read_only -> mode baca saja, request tulis tidak dikirim kecuali allowlist). 403 TANPA `code` tetap "tidak berwenang" biasa — jangan disamakan. 401 tetap `SessionExpiry`. Detail: [docs/features/AUTH-LOGIN-FLOW.md](docs/features/AUTH-LOGIN-FLOW.md) 10b.
 - **Peran di app:** satu-satunya pembeda nyata adalah `isApprover` dari server (`GET .../subordinates/requests`) yang memunculkan tombol "See My Team" di tab Cuti & Izin. `UserRole.admin` TIDAK PERNAH dihasilkan dari API, jadi tab "Tim"/`AdminDashboardTab` (isi `SampleData`) tidak pernah tampil. Matriks: [docs/features/ROLE-MATRIX.md](docs/features/ROLE-MATRIX.md).
 - Test baru harus terbukti GAGAL di kode lama (lihat [docs/TESTING.md](docs/TESTING.md)).
+- **Istilah di teks tampilan** (menu, tombol, status, email, pesan galat): ikuti kamus lintas repo `../hadir-in-web-admin-react/docs/design/kamus-istilah.md` (sapaan "Anda", karyawan, absen masuk/pulang, Izin & Cuti, menunggu/disetujui/ditolak, dst). Nama variabel/kolom/URL tidak ikut kamus.
 
 ## Commands
 ```bash
