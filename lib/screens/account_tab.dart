@@ -9,6 +9,7 @@ import '../widgets/common_widgets.dart';
 import '../models/models.dart';
 import '../services/session_service.dart';
 import '../services/admin_contact.dart';
+import '../services/legal_links.dart';
 import '../services/profile_service.dart';
 import '../services/auth_service.dart';
 import '../services/document_service.dart';
@@ -441,7 +442,7 @@ class _AccountTabState extends State<AccountTab> {
                         label: 'Kebijakan Privasi',
                         subtitle: 'Cara kami melindungi data Anda',
                         showDivider: false,
-                        onTap: () => _showComingSoon('Kebijakan Privasi'),
+                        onTap: _bukaKebijakanPrivasi,
                       ),
                     ],
                   ),
@@ -753,6 +754,17 @@ class _AccountTabState extends State<AccountTab> {
     final uri = Uri.parse('https://wa.me/${_normalizeToWaNumber(phone)}');
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok) await _copyPhoneFallback(phone);
+  }
+
+  Future<void> _bukaKebijakanPrivasi() async {
+    final ok = await launchUrl(LegalLinks.privacyPolicyUri,
+        mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Tidak bisa membuka halaman Kebijakan Privasi.')),
+      );
+    }
   }
 
   Future<void> _launchDial(String phone) async {
