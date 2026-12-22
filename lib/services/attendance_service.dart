@@ -12,6 +12,7 @@ import 'offline/offline_cache.dart';
 import 'offline/offline_storage.dart';
 import 'offline/offline_sync.dart';
 import 'offline/photo_compressor.dart';
+import 'temp_file_cleanup.dart';
 import 'offline/time_anchor.dart';
 import 'session_service.dart';
 
@@ -78,9 +79,16 @@ class AttendanceService {
   /// admin mana pun, dan hilang total begitu app di-install ulang.
   static Future<String?> _encodePhoto(String? path) async {
     if (path == null || path.isEmpty) return null;
-    final file = File(await PhotoCompressor.forUpload(path));
-    if (!await file.exists()) return null;
-    return base64Encode(await file.readAsBytes());
+    final uploadPath = await PhotoCompressor.forUpload(path);
+    try {
+      final file = File(uploadPath);
+      if (!await file.exists()) return null;
+      return base64Encode(await file.readAsBytes());
+    } finally {
+      // Salinan terkompresi hanya perantara (sudah jadi base64 di memori);
+      // jangan tinggalkan selfie polos di cache. File sumber dihapus pemanggil.
+      if (uploadPath != path) TempFiles.deleteSync(uploadPath);
+    }
   }
 
   static String _mimeFromPath(String path) {
