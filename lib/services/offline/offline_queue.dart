@@ -217,6 +217,9 @@ class OfflineQueue extends ChangeNotifier {
   int countFor(String staffId) =>
       _events.where((e) => e.staffId == staffId).length;
 
+  /// Jumlah semua kejadian (semua karyawan) -- untuk keputusan hapus kunci foto.
+  int get eventsCountAll => _events.length;
+
   bool isFull(String staffId) => countFor(staffId) >= maxEvents;
 
   /// Nomor urut berikutnya (belum dipakai) -- hanya bacaan.

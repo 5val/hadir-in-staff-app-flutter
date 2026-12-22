@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hadirin_staff_app/services/offline/photo_crypto.dart';
 import 'package:hadirin_staff_app/models/attendance_policy.dart';
 import 'package:hadirin_staff_app/services/attendance_provider.dart';
 import 'package:hadirin_staff_app/services/calendar_service.dart';
@@ -222,7 +223,10 @@ void main() {
       expect(e.fotoPath, isNot(photo.path));
       expect(File(e.fotoPath!).existsSync(), isTrue);
       // Signature verifies against the canonical built from the stored event.
-      final foto = OfflineRecorder.dataUrl(File(e.fotoPath!).readAsBytesSync());
+      expect(e.fotoPath!.endsWith('.enc'), isTrue);
+      expect(File('${env.dir.path}/${e.idKejadian}.jpg').existsSync(), isFalse,
+          reason: 'plaintext copy must not stay on disk');
+      final foto = OfflineRecorder.dataUrl(await PhotoCrypto.decryptFile(e.fotoPath!));
       final canonical = OfflineSigning.canonical(
         idKejadian: e.idKejadian,
         staffId: 'staff1',

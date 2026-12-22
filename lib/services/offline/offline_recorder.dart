@@ -7,6 +7,7 @@ import 'offline_device.dart';
 import 'offline_queue.dart';
 import 'offline_signing.dart';
 import 'photo_compressor.dart';
+import 'photo_crypto.dart';
 import 'time_anchor.dart';
 
 /// Gagal mencatat absen offline; [message] siap tampil.
@@ -102,13 +103,27 @@ class OfflineRecorder {
     String? savedPhoto;
     String? fotoString;
     if (fotoPath != null && fotoPath.isNotEmpty) {
+      String? plainPath;
       try {
         final dir = await q.photoDir();
-        savedPhoto = await PhotoCompressor.compressTo(fotoPath, '${dir.path}/$id.jpg');
-        fotoString = dataUrl(await File(savedPhoto).readAsBytes());
+        // Berkas polos hanya sementara; yang disimpan hanya `.enc`.
+        plainPath = '${dir.path}/$id.jpg';
+        await PhotoCompressor.compressTo(fotoPath, plainPath);
+        final bytes = await File(plainPath).readAsBytes();
+        fotoString = dataUrl(bytes);
+        final encPath = '${dir.path}/$id${PhotoCrypto.encExtension}';
+        await PhotoCrypto.encryptToFile(bytes, encPath);
+        savedPhoto = encPath;
       } catch (_) {
         throw OfflineRecordException(
             'Foto wajah tidak bisa disimpan. Silakan ambil foto ulang.');
+      } finally {
+        if (plainPath != null) {
+          try {
+            final f = File(plainPath);
+            if (await f.exists()) await f.delete();
+          } catch (_) {}
+        }
       }
     }
 

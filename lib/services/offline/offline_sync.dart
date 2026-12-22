@@ -9,6 +9,7 @@ import 'offline_cache.dart';
 import 'offline_device.dart';
 import 'offline_queue.dart';
 import 'offline_recorder.dart';
+import 'photo_crypto.dart';
 import 'time_anchor.dart';
 
 /// Pemberitahuan hasil kirim satu kejadian yang perlu diketahui karyawan
@@ -184,10 +185,10 @@ class OfflineSyncService extends ChangeNotifier {
     for (final e in batch) {
       final built = await _buildRequest(e);
       if (built == null) {
-        // Berkas foto hilang: tanda tangan memuat hash foto, jadi tidak bisa
-        // dikirim sah. Buang dengan pemberitahuan.
+        // Berkas foto hilang/rusak: tanda tangan memuat hash foto, jadi tidak
+        // bisa dikirim sah. Buang dengan pemberitahuan.
         notices.add(SyncNotice(e.idKejadian, 'ditolak',
-            '${labelFor(e)} tidak bisa dikirim karena foto tidak ditemukan.'));
+            '${labelFor(e)} tidak bisa dikirim karena ${_photoProblem ?? 'foto tidak ditemukan'}.'));
         await _queue.remove(e.idKejadian);
         done++;
         continue;
@@ -244,14 +245,31 @@ class OfflineSyncService extends ChangeNotifier {
     return null;
   }
 
+  String? _photoProblem;
+
   /// Body satu kejadian, termasuk foto dari berkas. Null bila foto seharusnya
   /// ada tetapi berkasnya hilang.
   Future<Map<String, dynamic>?> _buildRequest(QueuedEvent e) async {
     String? foto;
+    _photoProblem = null;
     if (e.fotoPath != null) {
       final f = File(e.fotoPath!);
-      if (!await f.exists()) return null;
-      foto = OfflineRecorder.dataUrl(await f.readAsBytes());
+      if (!await f.exists()) {
+        _photoProblem = 'foto tidak ditemukan';
+        return null;
+      }
+      try {
+        // `.enc` = terenkripsi (didekripsi di memori saja); `.jpg` = antrean
+        // lama sebelum enkripsi, tetap dikirim lalu dihapus saat selesai.
+        final bytes = PhotoCrypto.isEncryptedPath(e.fotoPath!)
+            ? await PhotoCrypto.decryptFile(e.fotoPath!)
+            : await f.readAsBytes();
+        foto = OfflineRecorder.dataUrl(bytes);
+      } on PhotoCryptoException {
+        // Tanda tangan memuat hash foto: tanpa foto asli tidak bisa dikirim sah.
+        _photoProblem = 'foto tidak bisa dibuka (rusak)';
+        return null;
+      }
     }
     return e.toRequest(fotoString: foto);
   }

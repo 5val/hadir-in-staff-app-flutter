@@ -9,6 +9,7 @@ import 'offline/offline_cache.dart';
 import 'offline/offline_device.dart';
 import 'offline/offline_passcode.dart';
 import 'offline/offline_queue.dart';
+import 'offline/photo_crypto.dart';
 import 'offline/time_anchor.dart';
 
 class SessionService {
@@ -169,6 +170,11 @@ class SessionService {
         if (staffId != null) {
           await OfflineQueue.instance.clearFor(staffId);
           await OfflineCache.clearFor(staffId);
+        }
+        // Kunci foto dihapus bersama antrean (hanya bila antrean sudah kosong,
+        // supaya foto karyawan lain di HP yang sama tidak jadi tak terbaca).
+        if (OfflineQueue.instance.eventsCountAll == 0) {
+          await PhotoCrypto.wipeKey();
         }
         await OfflineDevice.clearKey();
         await TimeAnchorStore.clear();
