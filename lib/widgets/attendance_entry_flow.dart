@@ -8,6 +8,7 @@ import '../services/attendance_service.dart';
 import '../services/calendar_service.dart';
 import '../services/liveness_challenge.dart';
 import '../services/location_service.dart';
+import '../services/temp_file_cleanup.dart';
 import '../theme/app_theme.dart';
 import 'early_checkout_dialog.dart';
 import 'open_session_dialog.dart';
@@ -170,7 +171,14 @@ Future<AttendanceEntryResult?> runAttendanceEntry({
   CameraResult camera;
   if (policy.wajibFoto) {
     final shot = await hooks.openCamera(context, actionType, policy);
-    if (!context.mounted || shot == null || !shot.confirmed) return null;
+    if (shot == null || !shot.confirmed) {
+      TempFiles.deleteSync(shot?.imagePath);
+      return null;
+    }
+    if (!context.mounted) {
+      TempFiles.deleteSync(shot.imagePath);
+      return null;
+    }
     final path = shot.imagePath;
     if (path == null || path.isEmpty) {
       onMessage('Foto wajah tidak tersimpan. Silakan ambil foto ulang.',
@@ -188,8 +196,12 @@ Future<AttendanceEntryResult?> runAttendanceEntry({
   final gps = await hooks.readGps(
       policy.blocksMockedGps,
       LocationService.timeLimitFor(wajibGps: policy.wajibGps));
-  if (!context.mounted) return null;
+  if (!context.mounted) {
+    TempFiles.deleteSync(camera.imagePath);
+    return null;
+  }
   if (!gps.ok && policy.wajibGps) {
+    TempFiles.deleteSync(camera.imagePath);
     onMessage(gps.failure!.message, error: true);
     return null;
   }

@@ -10,6 +10,7 @@ import 'offline/offline_attendance.dart';
 import 'offline/offline_overlay.dart';
 import 'offline/offline_queue.dart';
 import 'offline/offline_recorder.dart';
+import 'temp_file_cleanup.dart';
 import 'offline/offline_sync.dart';
 import 'session_service.dart';
 import 'calendar_service.dart';
@@ -851,31 +852,37 @@ class AttendanceProvider extends ChangeNotifier {
   }) async {
     // Dibuat SEBELUM percobaan online dan dipakai ulang sebagai idKejadian
     // bila jatuh ke antrean offline (kontrak sprint7 A.5b).
-    final idKey = newIdempotencyKey();
-    final AttendanceRecord rec;
-    try {
-      rec = await AttendanceService.checkIn(
-        idempotencyKey: idKey,
-        fotoMasuk: fotoPath,
-        latitude: latitude,
-        longitude: longitude,
-        accuracy: accuracy,
-        lokasiPalsu: lokasiPalsu,
-        liveness: liveness,
-      );
-    } on ApiException catch (e) {
-      return _queueOrThrow(e,
-          jenis: QueuedEvent.jenisMasuk,
-          idKejadian: idKey,
-          fotoPath: fotoPath,
+        try {
+      final idKey = newIdempotencyKey();
+      final AttendanceRecord rec;
+      try {
+        rec = await AttendanceService.checkIn(
+          idempotencyKey: idKey,
+          fotoMasuk: fotoPath,
           latitude: latitude,
           longitude: longitude,
           accuracy: accuracy,
           lokasiPalsu: lokasiPalsu,
-          liveness: liveness);
+          liveness: liveness,
+        );
+      } on ApiException catch (e) {
+        return _queueOrThrow(e,
+            jenis: QueuedEvent.jenisMasuk,
+            idKejadian: idKey,
+            fotoPath: fotoPath,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy,
+            lokasiPalsu: lokasiPalsu,
+            liveness: liveness);
+      }
+      hydrateFromToday(rec);
+      return AttendanceSubmitResult.sent;
+    } finally {
+      // Selfie kamera tidak dipakai lagi: online sukses, masuk antrean (salinan
+      // terenkripsi), atau ditolak -- ambil ulang foto bila diulang.
+      await TempFiles.delete(fotoPath);
     }
-    hydrateFromToday(rec);
-    return AttendanceSubmitResult.sent;
   }
 
   /// Check-out ke backend lalu update state.
@@ -887,31 +894,37 @@ class AttendanceProvider extends ChangeNotifier {
     bool? lokasiPalsu,
     LivenessReport? liveness,
   }) async {
-    final idKey = newIdempotencyKey();
-    final AttendanceRecord rec;
-    try {
-      rec = await AttendanceService.checkOut(
-        idempotencyKey: idKey,
-        fotoKeluar: fotoPath,
-        latitude: latitude,
-        longitude: longitude,
-        accuracy: accuracy,
-        lokasiPalsu: lokasiPalsu,
-        liveness: liveness,
-      );
-    } on ApiException catch (e) {
-      return _queueOrThrow(e,
-          jenis: QueuedEvent.jenisPulang,
-          idKejadian: idKey,
-          fotoPath: fotoPath,
+        try {
+      final idKey = newIdempotencyKey();
+      final AttendanceRecord rec;
+      try {
+        rec = await AttendanceService.checkOut(
+          idempotencyKey: idKey,
+          fotoKeluar: fotoPath,
           latitude: latitude,
           longitude: longitude,
           accuracy: accuracy,
           lokasiPalsu: lokasiPalsu,
-          liveness: liveness);
+          liveness: liveness,
+        );
+      } on ApiException catch (e) {
+        return _queueOrThrow(e,
+            jenis: QueuedEvent.jenisPulang,
+            idKejadian: idKey,
+            fotoPath: fotoPath,
+            latitude: latitude,
+            longitude: longitude,
+            accuracy: accuracy,
+            lokasiPalsu: lokasiPalsu,
+            liveness: liveness);
+      }
+      hydrateFromToday(rec);
+      return AttendanceSubmitResult.sent;
+    } finally {
+      // Selfie kamera tidak dipakai lagi: online sukses, masuk antrean (salinan
+      // terenkripsi), atau ditolak -- ambil ulang foto bila diulang.
+      await TempFiles.delete(fotoPath);
     }
-    hydrateFromToday(rec);
-    return AttendanceSubmitResult.sent;
   }
 
   /// Mulai istirahat (tercatat di DB, bukan hanya di memori app).

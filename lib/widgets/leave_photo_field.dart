@@ -5,6 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/aturan_lampiran.dart';
+import '../services/temp_file_cleanup.dart';
 import '../theme/app_theme.dart';
 
 /// Kolom "Foto Bukti" bersama untuk form Izin/Dinas dan Cuti. Daftar foto
@@ -148,6 +149,7 @@ class _LeavePhotoFieldState extends State<LeavePhotoField> {
                       onTap: widget.busy
                           ? null
                           : () {
+                              TempFiles.deleteSync(photos[i].path);
                               photos.removeAt(i);
                               widget.onChanged();
                             },

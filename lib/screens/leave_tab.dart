@@ -11,6 +11,7 @@ import '../models/aturan_lampiran.dart';
 import '../models/models.dart';
 import '../widgets/leave_photo_field.dart';
 import '../services/leave_service.dart';
+import '../services/temp_file_cleanup.dart';
 import '../services/api_client.dart';
 import '../services/overtime_service.dart';
 import '../services/subordinate_service.dart';
@@ -1740,6 +1741,9 @@ class _CutiFormState extends State<CutiForm> {
 
   @override
   void dispose() {
+    for (final f in _photos) {
+      TempFiles.deleteSync(f.path);
+    }
     _reasonCtrl.dispose();
     super.dispose();
   }
@@ -1801,6 +1805,7 @@ class _CutiFormState extends State<CutiForm> {
       _submitting = false;
       _start = null;
       _end = null;
+      TempFiles.deleteAll(List.of(_photos));
       _photos.clear();
       _reasonCtrl.clear();
     });
@@ -2037,6 +2042,7 @@ class _IzinFormState extends State<IzinForm> {
       _type = null;
       _startDate = null;
       _endDate = null;
+      TempFiles.deleteAll(List.of(_photos));
       _photos.clear();
       _noteCtrl.clear();
     });
@@ -2065,6 +2071,9 @@ class _IzinFormState extends State<IzinForm> {
 
   @override
   void dispose() {
+    for (final f in _photos) {
+      TempFiles.deleteSync(f.path);
+    }
     _noteCtrl.dispose();
     super.dispose();
   }

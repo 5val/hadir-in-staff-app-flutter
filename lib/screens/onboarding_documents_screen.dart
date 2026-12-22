@@ -9,6 +9,7 @@ import '../services/api_client.dart';
 import '../services/document_draft_service.dart';
 import '../services/document_service.dart';
 import '../services/session_service.dart';
+import '../services/temp_file_cleanup.dart';
 import 'main_screen.dart';
 import 'login_screen.dart';
 import '../widgets/uploaded_file_image.dart';
@@ -226,6 +227,9 @@ class _OnboardingDocumentsScreenState extends State<OnboardingDocumentsScreen> {
     } catch (e) {
       if (!mounted) return;
       _toast('Gagal menyimpan berkas: $e', AppColors.danger);
+    } finally {
+      // Salinan draft sudah ada di folder app; hapus hasil pilih (cache picker).
+      await TempFiles.delete(picked.path);
     }
   }
 

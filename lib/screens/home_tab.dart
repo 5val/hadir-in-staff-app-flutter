@@ -435,7 +435,6 @@ class _HomeTabState extends State<HomeTab> {
           _showSnackbar(msg, color: error ? AppColors.danger : null),
     );
     if (!mounted || entry == null) return;
-    final result = entry.camera;
     final pos = entry.position;
 
     AttendanceSubmitResult r;
@@ -457,7 +456,8 @@ class _HomeTabState extends State<HomeTab> {
     }
     if (!mounted) return;
     setState(() {
-      _checkInPhotoPath = result.imagePath;
+      // Selfie lokal sudah dihapus setelah dikirim; kartu memakai URL server.
+      _checkInPhotoPath = null;
       _checkInLocation = _att.today?.locationLabel ?? _officeAddress;
       _checkInDisplayTime = _att.checkInTime ?? DateTime.now();
     });
@@ -479,7 +479,6 @@ class _HomeTabState extends State<HomeTab> {
           _showSnackbar(msg, color: error ? AppColors.danger : null),
     );
     if (!mounted || entry == null) return;
-    final result = entry.camera;
     final pos = entry.position;
 
     try {
@@ -498,7 +497,7 @@ class _HomeTabState extends State<HomeTab> {
     }
     if (!mounted) return;
     setState(() {
-      _checkOutPhotoPath = result.imagePath;
+      _checkOutPhotoPath = null;
       _checkOutLocation = _att.today?.locationLabel ?? _officeAddress;
       _checkOutDisplayTime = _att.checkOutTime ?? DateTime.now();
       _showMascot = true;

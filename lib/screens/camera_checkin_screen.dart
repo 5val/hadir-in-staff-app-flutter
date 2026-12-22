@@ -11,6 +11,7 @@ import '../models/models.dart';
 import '../theme/app_theme.dart';
 import '../services/liveness_challenge.dart';
 import '../services/location_service.dart';
+import '../services/temp_file_cleanup.dart';
 import '../widgets/location_off_dialog.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
@@ -284,6 +285,8 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
 
   @override
   void dispose() {
+    // Dibatalkan / keluar tanpa konfirmasi: jangan tinggalkan selfie di cache.
+    if (!_handedOver && !kIsWeb) TempFiles.deleteSync(_capturedFile?.path);
     WidgetsBinding.instance.removeObserver(this);
     _clockTimer?.cancel();
     _locationTimer?.cancel();
@@ -865,12 +868,15 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   // untuk apa-apa. Kalau eksekusi sampai ke sini untuk sebuah check-out,
   // peringatan itu sudah pernah ditampilkan (atau memang tidak perlu),
   // jadi tidak diulang lagi di sini.
+  bool _handedOver = false;
+
   void _confirm() {
     // F3: tanpa foto tidak ada konfirmasi (lihat juga runAttendanceEntry).
     if (_capturedFile == null) {
       _retake();
       return;
     }
+    _handedOver = true; // pemanggil yang menghapus berkas setelah dipakai
     Navigator.pop(
         context,
         CameraResult(
@@ -883,6 +889,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   }
 
   void _retake() {
+    TempFiles.deleteSync(_capturedFile?.path);
     _resultCtrl.reset();
     setState(() {
       _capturedFile = null;
