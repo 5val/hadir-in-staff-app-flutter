@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import '../config/testing_config.dart';
+import '../services/work_clock.dart';
 import '../models/attendance_policy.dart';
 import '../models/models.dart';
 import '../theme/app_theme.dart';
@@ -189,10 +190,10 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
   }
 
   // ── Clock ───────────────────────────────────────────────────
-  // TestingConfig.now() = jam asli HP di mode normal, jam hardcode di mode
+  // WorkClock.now() = jam server di mode normal, jam hardcode di mode
   // testing — supaya jam yang TERLIHAT di layar sama dengan jam yang DIKIRIM
   // ke server saat check-in/check-out.
-  DateTime _now = TestingConfig.now();
+  DateTime _now = WorkClock.now();
   Timer? _clockTimer;
 
   // ── Overlay ─────────────────────────────────────────────────
@@ -221,7 +222,7 @@ class _CameraCheckinScreenState extends State<CameraCheckinScreen>
       if (_livenessRunning && !_processingCapture && !_showConfirmOverlay) {
         _onLivenessEvent(_challenge!.tick(_sw.elapsedMilliseconds));
       }
-      setState(() => _now = TestingConfig.now());
+      setState(() => _now = WorkClock.now());
     });
 
     // Liveness hanya di Android/iOS; platform lain = tidak_didukung.

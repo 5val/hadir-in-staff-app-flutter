@@ -16,6 +16,7 @@ import 'offline/offline_sync.dart';
 import 'offline/time_anchor.dart';
 import 'session_service.dart';
 import 'calendar_service.dart';
+import 'work_clock.dart';
 
 export 'offline/offline_attendance.dart' show AttendanceSubmitResult;
 
@@ -169,7 +170,7 @@ class AttendanceRules {
   static DateTime? get breakEndTargetToday {
     final t = _jamIstirahatSelesai;
     if (t == null) return null;
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     return DateTime(now.year, now.month, now.day, t.hour, t.minute);
   }
 
@@ -180,7 +181,7 @@ class AttendanceRules {
   static int? get secondsUntilBreakEnd {
     final target = breakEndTargetToday;
     if (target == null) return null;
-    return target.difference(TestingConfig.now()).inSeconds;
+    return target.difference(WorkClock.now()).inSeconds;
   }
 
   static String _fmt(TimeOfDay? t) => t == null
@@ -261,7 +262,7 @@ class AttendanceRules {
   }
 
   static DateTime? get _pulangTarget => computePulangTarget(
-        now: TestingConfig.now(),
+        now: WorkClock.now(),
         jamMasuk: _jamMasuk,
         jamPulang: _jamPulang,
         jamPulangHariBerikutnya: _jamPulangHariBerikutnya,
@@ -269,13 +270,13 @@ class AttendanceRules {
 
   /// Sudah melewati jam pulang shift?
   ///
-  /// TESTING — `TestingConfig.now()` mengembalikan jam asli HP di mode normal,
+  /// TESTING — `WorkClock.now()` mengembalikan jam server di mode normal,
   /// dan `TestingConfig.clockTime` saat mode testing aktif. Dipakai supaya
   /// dialog "Belum Jam Pulang!" tidak menghalangi pengujian check-out.
   static bool get isAfterNormalCheckout {
     final target = _pulangTarget;
     if (target == null) return false;
-    return !TestingConfig.now().isBefore(target);
+    return !WorkClock.now().isBefore(target);
   }
 
   /// Terlalu awal untuk absen pulang? Null = sudah boleh. Memakai snapshot
@@ -298,7 +299,7 @@ class AttendanceRules {
       dariSnapshot: _snapshotJamMasuk != null &&
           _snapshotJamPulang != null &&
           _snapshotToleransiPulang != null,
-      jamHp: TestingConfig.now(),
+      jamHp: WorkClock.now(),
       jamServer: jamServer,
     );
   }
@@ -307,7 +308,7 @@ class AttendanceRules {
   static Duration? get timeUntilCheckout {
     final target = _pulangTarget;
     if (target == null) return null;
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     return now.isBefore(target) ? target.difference(now) : null;
   }
 
@@ -318,7 +319,7 @@ class AttendanceRules {
   static Duration? get overtimeElapsedSinceCheckout {
     final target = _pulangTarget;
     if (target == null) return null;
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     return now.isBefore(target) ? null : now.difference(target);
   }
 
@@ -424,7 +425,7 @@ class AttendanceRules {
   }
 
   static DateTime? get _nextMasukTarget => computeNextMasukTarget(
-        now: TestingConfig.now(),
+        now: WorkClock.now(),
         jamMasuk: _jamMasuk,
         jamPulang: _jamPulang,
       );
@@ -434,7 +435,7 @@ class AttendanceRules {
   static Duration? get timeUntilMasuk {
     final target = _nextMasukTarget;
     if (target == null) return null;
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     return now.isBefore(target) ? target.difference(now) : null;
   }
 
@@ -444,7 +445,7 @@ class AttendanceRules {
   static Duration? get lateSinceMasuk {
     final target = _nextMasukTarget;
     if (target == null) return null;
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     return now.isBefore(target) ? null : now.difference(target);
   }
 
@@ -462,7 +463,7 @@ class AttendanceRules {
   static bool get isPastHalfShift {
     final target = halfShiftTarget;
     if (target == null) return false;
-    return !TestingConfig.now().isBefore(target);
+    return !WorkClock.now().isBefore(target);
   }
 
   /// SISA waktu kerja sampai jam pulang — inti dari perubahan "timer ke atas
@@ -494,7 +495,7 @@ class AttendanceRules {
   }
 
   static Duration? get remainingWorkTime => computeRemainingWorkTime(
-        now: TestingConfig.now(),
+        now: WorkClock.now(),
         pulangTarget: _pulangTarget,
         masukTarget: jamMasukTarget,
       );

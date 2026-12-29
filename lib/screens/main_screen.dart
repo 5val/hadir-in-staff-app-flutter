@@ -22,6 +22,7 @@ import '../services/location_service.dart';
 import '../services/offline/offline_cache.dart';
 import '../services/offline/offline_sync.dart';
 import '../services/offline/time_anchor.dart';
+import '../services/work_clock.dart';
 import '../widgets/offline_sync_overlay.dart';
 import '../widgets/location_off_dialog.dart';
 import '../widgets/read_only_banner.dart';
@@ -268,7 +269,11 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     // (tiap request sukses), tiap 30 dtk selagi app terbuka, dan saat resume.
     ApiClient.onServerReachable = OfflineSyncService.instance.kick;
     _offlineTimer = Timer.periodic(
-        const Duration(seconds: 30), (_) => OfflineSyncService.instance.kick());
+        const Duration(seconds: 30), (_) {
+      OfflineSyncService.instance.kick();
+      WorkClock.refresh();
+    });
+    WorkClock.refresh();
     OfflineSyncService.instance.loadLastSync();
 
     _hydrateProfile();
@@ -280,6 +285,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       final res = await ApiClient.instance
           .get('/mobile/time', timeout: const Duration(seconds: 8));
       await TimeAnchorStore.recordFromResponse(res.asMap);
+      await WorkClock.refresh();
     } catch (_) {}
   }
 
@@ -402,6 +408,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
     _runAttendanceGuards();
     _warnIfLocationOff();
     OfflineSyncService.instance.kick();
+    WorkClock.refresh();
     _refreshAnchor();
   }
 

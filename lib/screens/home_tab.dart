@@ -8,6 +8,8 @@ import '../services/admin_contact.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../config/testing_config.dart';
+import '../services/work_clock.dart';
+import '../widgets/phone_clock_warning.dart';
 import '../widgets/uploaded_file_image.dart';
 import '../widgets/attendance_entry_flow.dart';
 import '../widgets/error_snackbar.dart';
@@ -62,9 +64,9 @@ class HomeTab extends StatefulWidget {
 class _HomeTabState extends State<HomeTab> {
   final user = SampleData.currentUser;
 
-  /// Jam yang ditampilkan. TestingConfig.now() = jam asli HP di mode normal,
+  /// Jam yang ditampilkan. WorkClock.now() = jam server di mode normal,
   /// jam hardcode saat MODE TESTING aktif (lib/config/testing_config.dart).
-  DateTime _now = TestingConfig.now();
+  DateTime _now = WorkClock.now();
   bool _showMascot = false;
   String _mascotMsg = '';
 
@@ -172,7 +174,7 @@ class _HomeTabState extends State<HomeTab> {
   void initState() {
     super.initState();
     _clockTimer = Timer.periodic(const Duration(seconds: 1),
-        (_) => setState(() => _now = TestingConfig.now()));
+        (_) => setState(() => _now = WorkClock.now()));
     // Timer hanya memicu repaint; angkanya dihitung provider dari data DB.
     _workTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_status != AttendanceProviderStatus.notCheckedIn &&
@@ -1646,7 +1648,7 @@ class _HomeTabState extends State<HomeTab> {
     if (_isOvertimeNow) {
       return 'Sejak jam pulang ${AttendanceRules.jamPulangLabel}';
     }
-    final now = TestingConfig.now();
+    final now = WorkClock.now();
     final masuk = AttendanceRules.jamMasukTarget;
     if (masuk != null && now.isBefore(masuk)) {
       return 'Jam kerja mulai ${AttendanceRules.jamMasukLabel}';
@@ -1667,6 +1669,7 @@ class _HomeTabState extends State<HomeTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (WorkClock.jamHpSalah()) const PhoneClockWarning(),
         if (showCheckoutReminder)
           Container(
             margin: const EdgeInsets.only(bottom: 12),
