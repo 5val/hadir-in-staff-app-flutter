@@ -169,7 +169,7 @@ class WorkCalendar {
   /// 2026-09-09 -- toleransi pulang awal shift, dalam MENIT
   /// (`Shift.toleransiPulang`). Berapa menit sebelum `jamPulang` staff masih
   /// boleh check-out tanpa peringatan "Belum Jam Pulang!" (lihat
-  /// `AttendanceRules.earliestCheckoutTarget`/`isAfterEarliestCheckout`).
+  /// `AttendanceRules.cekPulangTerlaluAwal`).
   final int toleransiPulang;
 
   /// 2026-09-11 -- `Shift.jamPulangHariBerikutnya`: true = jam pulang shift

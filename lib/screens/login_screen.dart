@@ -1074,7 +1074,7 @@ class _LoginScreenState extends State<LoginScreen>
         ),
         const SizedBox(height: 36),
         GradientButton(
-          label: "LOGIN",
+          label: "MASUK",
           isLoading: _isLoading,
           onTap: _verifyEnterPasscode,
         ),

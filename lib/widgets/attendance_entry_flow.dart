@@ -6,6 +6,7 @@ import '../screens/camera_checkin_screen.dart';
 import '../services/attendance_provider.dart';
 import '../services/attendance_service.dart';
 import '../services/calendar_service.dart';
+import '../services/early_checkout.dart';
 import '../services/liveness_challenge.dart';
 import '../services/location_service.dart';
 import '../services/temp_file_cleanup.dart';
@@ -40,7 +41,9 @@ class AttendanceEntryHooks {
   final Future<OpenAttendanceSession?> Function() findOpenSession;
   final Future<void> Function() refreshTodayAndSnapshot;
   final bool Function() isHolidayWork;
-  final bool Function() isAfterEarliestCheckout;
+
+  /// Null = sudah boleh absen pulang.
+  final Future<EarlyCheckout?> Function() cekPulangTerlaluAwal;
   final Future<CameraResult?> Function(
           BuildContext, CameraActionType, AttendancePolicy)
       openCamera;
@@ -60,7 +63,7 @@ class AttendanceEntryHooks {
     required this.findOpenSession,
     required this.refreshTodayAndSnapshot,
     required this.isHolidayWork,
-    required this.isAfterEarliestCheckout,
+    required this.cekPulangTerlaluAwal,
     required this.openCamera,
     required this.readGps,
     required this.closeOpenSession,
@@ -89,7 +92,7 @@ class AttendanceEntryHooks {
           );
         },
         isHolidayWork: () => AppCalendar.instance.hariIni.kerjaHariLibur,
-        isAfterEarliestCheckout: () => AttendanceRules.isAfterEarliestCheckout,
+        cekPulangTerlaluAwal: AttendanceRules.cekPulangTerlaluAwal,
         openCamera: (ctx, type, policy) => Navigator.push<CameraResult>(
           ctx,
           MaterialPageRoute(
@@ -162,9 +165,13 @@ Future<AttendanceEntryResult?> runAttendanceEntry({
     await hooks.refreshTodayAndSnapshot();
     if (!context.mounted) return null;
     // Hari libur tidak punya jam pulang shift untuk ditunggu.
-    if (!holidayWork && !hooks.isAfterEarliestCheckout()) {
-      final proceed = await showEarlyCheckoutDialog(context);
-      if (!context.mounted || !proceed) return null;
+    if (!holidayWork) {
+      final terlaluAwal = await hooks.cekPulangTerlaluAwal();
+      if (!context.mounted) return null;
+      if (terlaluAwal != null) {
+        final proceed = await showEarlyCheckoutDialog(context, terlaluAwal);
+        if (!context.mounted || !proceed) return null;
+      }
     }
   }
 

@@ -599,7 +599,7 @@ class _AccountTabState extends State<AccountTab> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      'VERIFIED',
+                      'TERVERIFIKASI',
                       style: GoogleFonts.inter(
                         fontSize: 9,
                         fontWeight: FontWeight.w800,
@@ -1217,7 +1217,7 @@ class _AccountTabState extends State<AccountTab> {
               (
                 '📍',
                 'Deteksi Lokasi Akurat',
-                'Verifikasi lokasi GPS dan anti-fake location untuk kehadiran yang jujur'
+                'Lokasi GPS diperiksa dan lokasi palsu ditolak supaya kehadiran tercatat jujur'
               ),
               (
                 '⏱️',

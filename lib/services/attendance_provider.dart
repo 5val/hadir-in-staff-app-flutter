@@ -6,12 +6,14 @@ import '../models/models.dart';
 import 'api_client.dart';
 import 'attendance_service.dart';
 import 'liveness_challenge.dart';
+import 'early_checkout.dart';
 import 'offline/offline_attendance.dart';
 import 'offline/offline_overlay.dart';
 import 'offline/offline_queue.dart';
 import 'offline/offline_recorder.dart';
 import 'temp_file_cleanup.dart';
 import 'offline/offline_sync.dart';
+import 'offline/time_anchor.dart';
 import 'session_service.dart';
 import 'calendar_service.dart';
 
@@ -135,13 +137,6 @@ class AttendanceRules {
       _snapshotJamPulang ?? _jamPulang;
   static int get _effectiveToleransiPulangForCheckout =>
       _snapshotToleransiPulang ?? _toleransiPulangMenit;
-
-  /// Label jam pulang yang dipakai dialog "Belum Jam Pulang!" -- snapshot
-  /// kalau ada (record absensi hari ini), kalau tidak jam pulang Shift live.
-  /// Beda dari [jamPulangLabel] (SELALU live) supaya pesan dialog tidak
-  /// pernah menyebut jam yang berbeda dari yang benar-benar dipakai
-  /// [earliestCheckoutTarget] di bawah.
-  static String get todayJamPulangLabel => _fmt(_effectiveJamPulangForCheckout);
 
   static TimeOfDay? _parse(String hhmm) {
     final parts = hhmm.split(':');
@@ -283,42 +278,29 @@ class AttendanceRules {
     return !TestingConfig.now().isBefore(target);
   }
 
-  /// 2026-09-09 -- jam PALING AWAL staff boleh check-out tanpa peringatan
-  /// "Belum Jam Pulang!" (jam pulang dikurangi toleransi pulang). HANYA
-  /// dipakai untuk keputusan "tampilkan peringatan atau tidak" -- setiap
-  /// pemakaian [jamPulang]/[isAfterNormalCheckout] LAIN (kartu Aktivitas,
-  /// hitung lembur, dst) tetap ke jam pulang SHIFT live, bukan target yang
-  /// sudah dilonggarkan ini.
-  ///
-  /// 2026-09-10 -- dihitung dari [_effectiveJamPulangForCheckout]/
-  /// [_effectiveToleransiPulangForCheckout] (snapshot hari ini kalau ada,
-  /// kalau tidak live), BUKAN [_pulangTarget]/[_toleransiPulangMenit] yang
-  /// selalu live -- lihat komentar [hydrateTodaySnapshot] di atas untuk bug
-  /// yang ini fix.
-  static DateTime? get earliestCheckoutTarget {
-    final target = computePulangTarget(
-      now: TestingConfig.now(),
+  /// Terlalu awal untuk absen pulang? Null = sudah boleh. Memakai snapshot
+  /// absen masuk hari ini bila ada (lihat [hydrateTodaySnapshot]) dan jam
+  /// server tepercaya bila ada; lihat [EarlyCheckout].
+  static Future<EarlyCheckout?> cekPulangTerlaluAwal() async {
+    DateTime? jamServer;
+    // Mode testing memakai jam buatan, jadi jam server sengaja diabaikan.
+    if (!TestingConfig.timeOverrideActive) {
+      try {
+        // Server menilai jam shift dalam WIB.
+        jamServer = (await TimeAnchorStore.trustedNow())
+            ?.add(const Duration(hours: 7));
+      } catch (_) {}
+    }
+    return EarlyCheckout.hitung(
       jamMasuk: _effectiveJamMasukForCheckout,
       jamPulang: _effectiveJamPulangForCheckout,
-      // SENGAJA tanpa penanda lintas hari: jam yang dipakai di sini bisa
-      // berasal dari SNAPSHOT baris absensi hari ini (yang tidak menyimpan
-      // penanda itu). Memadukan jam snapshot dengan penanda Shift LIVE bisa
-      // saling bertentangan, jadi di jalur ini "lintas hari" tetap
-      // diturunkan dari pasangan jam yang sama — konsisten dengan
-      // `resolveShiftTerms` di backend.
+      toleransiPulang: _effectiveToleransiPulangForCheckout,
+      dariSnapshot: _snapshotJamMasuk != null &&
+          _snapshotJamPulang != null &&
+          _snapshotToleransiPulang != null,
+      jamHp: TestingConfig.now(),
+      jamServer: jamServer,
     );
-    if (target == null) return null;
-    return target.subtract(Duration(minutes: _effectiveToleransiPulangForCheckout));
-  }
-
-  /// Sudah melewati jam paling awal boleh check-out (jam pulang shift
-  /// dikurangi toleransi)? Beda dari [isAfterNormalCheckout] -- ini yang
-  /// dipakai FAB check-out (main_screen.dart) buat keputusan "tampilkan
-  /// peringatan sebelum kamera dibuka atau tidak".
-  static bool get isAfterEarliestCheckout {
-    final target = earliestCheckoutTarget;
-    if (target == null) return false;
-    return !TestingConfig.now().isBefore(target);
   }
 
   /// Berapa lama lagi sampai jam pulang (null bila sudah lewat/belum diketahui).

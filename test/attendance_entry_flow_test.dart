@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:hadirin_staff_app/models/attendance_policy.dart';
 import 'package:hadirin_staff_app/screens/camera_checkin_screen.dart';
+import 'package:hadirin_staff_app/services/early_checkout.dart';
 import 'package:hadirin_staff_app/services/liveness_challenge.dart';
 import 'package:hadirin_staff_app/services/location_service.dart';
 import 'package:hadirin_staff_app/widgets/attendance_entry_flow.dart';
@@ -43,6 +44,7 @@ void main() {
     AttendanceEntryHooks hooks({
       bool holiday = false,
       bool afterEarliest = true,
+      bool pastiDitolak = false,
       String? imagePath = '/tmp/f.jpg',
       GpsResult? gps,
       AttendancePolicy? policy,
@@ -52,7 +54,12 @@ void main() {
           findOpenSession: () async => null,
           refreshTodayAndSnapshot: () async {},
           isHolidayWork: () => holiday,
-          isAfterEarliestCheckout: () => afterEarliest,
+          cekPulangTerlaluAwal: () async => afterEarliest
+              ? null
+              : EarlyCheckout(
+                  palingAwal: '16:45',
+                  jamPulang: '17:00',
+                  pastiDitolak: pastiDitolak),
           openCamera: (ctx, type, p) async {
             cameraOpened++;
             policySeenByCamera = p;
@@ -116,12 +123,22 @@ void main() {
       expect(cameraOpened, 0);
     });
 
-    testWidgets('check-out sebelum jam pulang: "Ya, absen pulang sekarang" melanjutkan', (tester) async {
+    testWidgets('jam tidak pasti: "Tetap coba" melanjutkan', (tester) async {
       final r = await run(tester, CameraActionType.checkOut,
           hooks(afterEarliest: false),
-          tapAfterDialog: 'Ya, absen pulang sekarang');
+          tapAfterDialog: 'Tetap coba');
       expect(r, isNotNull);
       expect(cameraOpened, 1);
+    });
+
+    testWidgets('pasti ditolak server: hanya "Mengerti", kamera tidak dibuka',
+        (tester) async {
+      final fut = run(tester, CameraActionType.checkOut,
+          hooks(afterEarliest: false, pastiDitolak: true),
+          tapAfterDialog: 'Mengerti');
+      expect(await fut, isNull);
+      expect(find.text('Tetap coba'), findsNothing);
+      expect(cameraOpened, 0);
     });
 
     testWidgets('check-out hari libur tidak digerbang "Belum Jam Pulang!"', (tester) async {

@@ -89,6 +89,15 @@ class TimeAnchorStore {
     }
   }
 
+  /// Jam server sekarang (UTC) menurut jangkar tersimpan; null bila belum ada
+  /// jangkar, HP restart sejak jangkar, atau platform tidak mendukung.
+  static Future<DateTime?> trustedNow() async {
+    final anchor = await load();
+    final elapsed = await DeviceClock.instance.elapsedRealtimeMs();
+    if (anchor == null || elapsed == null) return null;
+    return anchor.trustedNow(elapsed, await DeviceClock.instance.bootCount());
+  }
+
   /// Catat jangkar baru dari respons server SEKARANG (elapsed + boot count
   /// diambil saat penerimaan). Tidak melakukan apa-apa bila platform tidak
   /// mendukung jam native atau bidang jangkar tidak ada.

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'device_clock.dart';
 import 'time_anchor.dart';
 
 /// Pemeriksaan sesi untuk buka kunci tanpa sinyal: token staff yang sudah
@@ -32,13 +31,7 @@ class OfflineSession {
     if (exp == null) return true;
     DateTime current = now ?? DateTime.now();
     if (now == null) {
-      final anchor = await TimeAnchorStore.load();
-      final clock = DeviceClock.instance;
-      final el = await clock.elapsedRealtimeMs();
-      final boot = await clock.bootCount();
-      if (anchor != null && el != null) {
-        current = anchor.trustedNow(el, boot) ?? current;
-      }
+      current = await TimeAnchorStore.trustedNow() ?? current;
     }
     return current.millisecondsSinceEpoch ~/ 1000 < exp;
   }

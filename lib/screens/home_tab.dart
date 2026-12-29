@@ -108,7 +108,7 @@ class _HomeTabState extends State<HomeTab> {
   /// sendiri tidak digerbangi toleransi jam pulang (2026-09-09: itu jadi
   /// tanggung jawab peringatan "Belum Jam Pulang!" yang tampil sebelum
   /// kamera dibuka, lihat `main_screen.dart#_onFabTap` +
-  /// `AttendanceRules.isAfterEarliestCheckout`; server tetap jadi validasi
+  /// `AttendanceRules.cekPulangTerlaluAwal`; server tetap jadi validasi
   /// akhir di `check-out`).
   ///
   /// Dulu digerbangi `AttendanceRules.canCheckout` yang berpatokan
@@ -842,7 +842,7 @@ class _HomeTabState extends State<HomeTab> {
                     color: AppColors.brandLimeDark, size: 16),
               ),
               const SizedBox(width: 8),
-              Text(sudahCheckOut ? 'DETAIL KEHADIRAN' : 'DETAIL CHECK-IN',
+              Text(sudahCheckOut ? 'DETAIL KEHADIRAN' : 'DETAIL ABSEN MASUK',
                   style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w800,
@@ -852,7 +852,7 @@ class _HomeTabState extends State<HomeTab> {
           ),
           const SizedBox(height: 12),
           _buildKehadiranEntry(
-            label: 'CHECK-IN',
+            label: 'ABSEN MASUK',
             accent: AppColors.brandLimeDark,
             accentBg: AppColors.brandLime.withOpacity(0.18),
             photoPath: _checkInPhotoPath,
@@ -865,7 +865,7 @@ class _HomeTabState extends State<HomeTab> {
             Divider(height: 1, color: AppColors.slate200.withOpacity(0.8)),
             const SizedBox(height: 12),
             _buildKehadiranEntry(
-              label: 'CHECK-OUT',
+              label: 'ABSEN PULANG',
               accent: AppColors.warning,
               accentBg: AppColors.warning.withOpacity(0.15),
               photoPath: _checkOutPhotoPath,
@@ -1341,12 +1341,12 @@ class _HomeTabState extends State<HomeTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Fake location terdeteksi!',
+                  Text('Lokasi palsu terdeteksi!',
                       style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: AppColors.danger,
                           fontSize: 13)),
-                  Text('Matikan aplikasi mock GPS untuk melanjutkan.',
+                  Text('Matikan aplikasi lokasi palsu untuk melanjutkan.',
                       style:
                           TextStyle(fontSize: 12, color: AppColors.slate600)),
                 ],
@@ -1848,84 +1848,91 @@ class _HomeTabState extends State<HomeTab> {
           borderColor: isBreakOvertime
               ? AppColors.danger.withOpacity(0.3)
               : AppColors.warning.withOpacity(0.3),
-          child: Row(
+          child: Column(
             children: [
-              Text(isBreakOvertime ? '⏰' : '☕',
-                  style: const TextStyle(fontSize: 28)),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Sedang Istirahat',
-                        style:
-                            AppText.label.copyWith(color: AppColors.slate900),
-                        overflow: TextOverflow.ellipsis),
-                    // Fase 8: yang ditampilkan DURASI, bukan jam istirahat —
-                    // di database memang hanya durasi yang disimpan.
-                    Text('Sudah istirahat: ${_fmtDur(_breakDur)}',
-                        style: AppText.body2,
-                        overflow: TextOverflow.ellipsis),
-                    if (hasBreakTarget) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (isBreakOvertime) ...[
-                            const Icon(Icons.warning_rounded,
-                                color: AppColors.danger, size: 14),
-                            const SizedBox(width: 4),
-                          ],
-                          // WAJIB Expanded: kalimatnya panjang ("Sisa: 12:34
-                          // (sampai 13:00)" / "01:20 lewat jam istirahat
-                          // selesai") sementara ruang yang tersisa sudah
-                          // dipotong emoji di kiri dan tombol Break Out di
-                          // kanan. Tanpa pembatas lebar, Row ini meluber dan
-                          // kartunya tampil bergaris kuning-hitam.
-                          Expanded(
-                            child: Text(
-                              isBreakOvertime
-                                  ? '${_fmtBreakCountdown(breakSecondsLeft)} lewat jam istirahat selesai'
-                                  : 'Sisa: ${_fmtBreakCountdown(breakSecondsLeft)} (sampai ${AttendanceRules.jamIstirahatSelesaiLabel})',
-                              style: GoogleFonts.jetBrainsMono(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: isBreakOvertime
-                                    ? AppColors.danger
-                                    : AppColors.brandNavy,
+              Row(
+                children: [
+                  Text(isBreakOvertime ? '⏰' : '☕',
+                      style: const TextStyle(fontSize: 28)),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Sedang Istirahat',
+                            style:
+                                AppText.label.copyWith(color: AppColors.slate900),
+                            overflow: TextOverflow.ellipsis),
+                        // Fase 8: yang ditampilkan DURASI, bukan jam istirahat —
+                        // di database memang hanya durasi yang disimpan.
+                        Text('Sudah istirahat: ${_fmtDur(_breakDur)}',
+                            style: AppText.body2),
+                        if (hasBreakTarget) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (isBreakOvertime) ...[
+                                const Icon(Icons.warning_rounded,
+                                    color: AppColors.danger, size: 14),
+                                const SizedBox(width: 4),
+                              ],
+                              // WAJIB Expanded: kalimatnya panjang ("Sisa: 12:34
+                              // (sampai 13:00)" / "01:20 lewat jam istirahat
+                              // selesai") sementara ruang yang tersisa sudah
+                              // dipotong emoji di kiri. Tanpa pembatas lebar, Row ini
+                              // meluber dan kartunya tampil bergaris kuning-hitam.
+                              Expanded(
+                                child: Text(
+                                  isBreakOvertime
+                                      ? '${_fmtBreakCountdown(breakSecondsLeft)} lewat jam istirahat selesai'
+                                      : 'Sisa: ${_fmtBreakCountdown(breakSecondsLeft)} (sampai ${AttendanceRules.jamIstirahatSelesaiLabel})',
+                                  style: GoogleFonts.jetBrainsMono(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: isBreakOvertime
+                                        ? AppColors.danger
+                                        : AppColors.brandNavy,
+                                  ),
+                                ),
                               ),
+                            ],
+                          ),
+                        ],
+                        // Skenario "lupa break-out": istirahat masih terbuka
+                        // padahal jam pulang sudah lewat. Aturan penutupannya
+                        // disebutkan di muka supaya jam pulang yang nanti
+                        // tercatat pukul shift tidak terasa seperti kesalahan
+                        // sistem.
+                        if (AttendanceRules.isAfterNormalCheckout) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            'Jam pulang ${AttendanceRules.jamPulangLabel} sudah '
+                            'lewat. Tekan selesai istirahat lalu absen pulang — kalau lupa, '
+                            'istirahat dan absen pulang otomatis dicatat pukul '
+                            '${AttendanceRules.jamPulangLabel} tanpa lembur.',
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.danger,
+                              height: 1.35,
                             ),
                           ),
                         ],
-                      ),
-                    ],
-                    // Skenario "lupa break-out": istirahat masih terbuka
-                    // padahal jam pulang sudah lewat. Aturan penutupannya
-                    // disebutkan di muka supaya jam pulang yang nanti
-                    // tercatat pukul shift tidak terasa seperti kesalahan
-                    // sistem.
-                    if (AttendanceRules.isAfterNormalCheckout) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        'Jam pulang ${AttendanceRules.jamPulangLabel} sudah '
-                        'lewat. Tekan selesai istirahat lalu absen pulang — kalau lupa, '
-                        'istirahat dan absen pulang otomatis dicatat pukul '
-                        '${AttendanceRules.jamPulangLabel} tanpa lembur.',
-                        style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.danger,
-                          height: 1.35,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
+              const SizedBox(height: 12),
+              // Tombol di baris sendiri: berdampingan dengan teks, keduanya
+              // terpotong di layar HP biasa.
               SizedBox(
-                height: 38,
+                width: double.infinity,
+                height: 44,
                 child: ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.zero,
                       backgroundColor: isBreakOvertime
                           ? AppColors.danger
                           : AppColors.warning),
@@ -1933,7 +1940,7 @@ class _HomeTabState extends State<HomeTab> {
                   icon: const Icon(Icons.play_arrow_rounded, size: 18),
                   label: Text('Selesai istirahat',
                       style: GoogleFonts.inter(
-                          fontSize: 12, fontWeight: FontWeight.w700)),
+                          fontSize: 13, fontWeight: FontWeight.w700)),
                 ),
               ),
             ],
