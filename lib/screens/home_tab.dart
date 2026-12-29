@@ -1768,6 +1768,9 @@ class _HomeTabState extends State<HomeTab> {
         return _buildCheckinCard(canGpsAction);
 
       // ── Sudah check-in ────────────────────────────────────────
+      // Istirahat selesai = sudah kembali bekerja: tombolnya sama, dan boleh
+      // istirahat lagi (server menjumlahkan durasinya).
+      case AttendanceProviderStatus.breakEnded:
       case AttendanceProviderStatus.checkedIn:
         final checkoutActive = _canCheckout && canGpsAction;
         // final checkoutActive = true;
@@ -1970,43 +1973,6 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ],
           ),
-        );
-
-      // ── Istirahat selesai ─────────────────────────────────────
-      case AttendanceProviderStatus.breakEnded:
-        final checkoutActive = _canCheckout && canGpsAction;
-        return Column(
-          children: [
-            GradientButton(
-              label: '▶  Kembali Bekerja',
-              color: AppColors.brandLimeDark,
-              height: 52,
-              onTap: _returnFromBreak,
-            ),
-            const SizedBox(height: 12),
-            GestureDetector(
-              onTap: _tapOrExplain(checkoutActive, _openCameraForCheckOut),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                decoration: BoxDecoration(
-                  color: checkoutActive
-                      ? const Color(0xFFB01E1E)
-                      : AppColors.slate200,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Center(
-                  child: Text('Absen pulang sekarang',
-                      style: GoogleFonts.inter(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: checkoutActive
-                              ? Colors.white
-                              : AppColors.slate700)),
-                ),
-              ),
-            ),
-          ],
         );
 
       // ── Sudah check-out ───────────────────────────────────────
