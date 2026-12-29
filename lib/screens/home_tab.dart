@@ -10,12 +10,14 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/testing_config.dart';
 import '../widgets/uploaded_file_image.dart';
 import '../widgets/attendance_entry_flow.dart';
+import '../widgets/error_snackbar.dart';
 import '../theme/app_theme.dart';
 import '../widgets/common_widgets.dart';
 import '../models/attendance_policy.dart';
 import '../models/models.dart';
 import '../services/attendance_provider.dart';
 import '../services/api_client.dart';
+import '../services/fake_location_recheck.dart';
 import '../services/location_service.dart';
 import '../services/attendance_service.dart';
 import '../services/calendar_service.dart';
@@ -186,6 +188,9 @@ class _HomeTabState extends State<HomeTab> {
 
   void _onAttChanged() => setState(() {});
 
+  late final FakeLocationRecheck _fakeRecheck =
+      FakeLocationRecheck(() => _checkLocation(diam: true));
+
   /// Device location just went from off to on (system dialog, quick
   /// settings): the GPS card would otherwise keep showing "GPS tidak aktif".
   void _onLocationTurnedOn() {
@@ -213,6 +218,7 @@ class _HomeTabState extends State<HomeTab> {
     _att.removeListener(_onAttChanged);
     SubscriptionGate.readOnly.removeListener(_onAttChanged);
     LocationService.serviceTurnedOn.removeListener(_onLocationTurnedOn);
+    _fakeRecheck.dispose();
     super.dispose();
   }
 
@@ -317,8 +323,16 @@ class _HomeTabState extends State<HomeTab> {
   // tombol & memberi tahu staff kalau ia di luar area). Keputusan yang
   // mengikat dibuat SERVER saat check-in/check-out — app yang memutuskan
   // sendiri selalu bisa dilewati dengan memanggil API secara langsung.
-  Future<void> _checkLocation() async {
-    setState(() => _checkingLoc = true);
+  //
+  // [diam]: pembacaan ulang otomatis saat lokasi palsu; tanpa indikator muat.
+  Future<void> _checkLocation({bool diam = false}) async {
+    if (!mounted) return;
+    await _bacaLokasi(diam);
+    if (mounted) _fakeRecheck.update(_fakeLocation);
+  }
+
+  Future<void> _bacaLokasi(bool diam) async {
+    if (!diam) setState(() => _checkingLoc = true);
 
     _policy = await AttendanceService.policy();
     if (!mounted) return;
@@ -326,6 +340,14 @@ class _HomeTabState extends State<HomeTab> {
         blockMocked: _policy.blocksMockedGps,
         timeLimit: LocationService.timeLimitFor(wajibGps: _policy.wajibGps));
     if (!mounted) return;
+
+    // GPS asli bisa butuh waktu setelah lokasi palsu dimatikan: jangan ganti
+    // kartunya dengan "gagal membaca GPS", biarkan dicoba lagi otomatis.
+    if (diam &&
+        (result.failure == GpsFailure.timeout ||
+            result.failure == GpsFailure.unknown)) {
+      return;
+    }
 
     if (!result.ok) {
       setState(() {
@@ -432,7 +454,7 @@ class _HomeTabState extends State<HomeTab> {
       actionType: CameraActionType.checkIn,
       hooks: _entryHooks,
       onMessage: (msg, {bool error = false}) =>
-          _showSnackbar(msg, color: error ? AppColors.danger : null),
+          error ? showErrorSnackbar(context, msg) : _showSnackbar(msg),
     );
     if (!mounted || entry == null) return;
     final pos = entry.position;
@@ -451,7 +473,7 @@ class _HomeTabState extends State<HomeTab> {
       if (!mounted) return;
       // Termasuk penolakan geofence dari server (HTTP 403) — pesannya sudah
       // menyebutkan jarak & radius, jadi ditampilkan apa adanya.
-      _showSnackbar(e.message, color: AppColors.danger);
+      showErrorSnackbar(context, e.message);
       return;
     }
     if (!mounted) return;
@@ -476,7 +498,7 @@ class _HomeTabState extends State<HomeTab> {
       actionType: CameraActionType.checkOut,
       hooks: _entryHooks,
       onMessage: (msg, {bool error = false}) =>
-          _showSnackbar(msg, color: error ? AppColors.danger : null),
+          error ? showErrorSnackbar(context, msg) : _showSnackbar(msg),
     );
     if (!mounted || entry == null) return;
     final pos = entry.position;
@@ -492,7 +514,7 @@ class _HomeTabState extends State<HomeTab> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showSnackbar(e.message, color: AppColors.danger);
+      showErrorSnackbar(context, e.message);
       return;
     }
     if (!mounted) return;
@@ -523,7 +545,7 @@ class _HomeTabState extends State<HomeTab> {
           : 'Istirahat dimulai, jangan lupa kembali!');
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showSnackbar(e.message, color: AppColors.danger);
+      showErrorSnackbar(context, e.message);
     }
   }
 
@@ -539,7 +561,7 @@ class _HomeTabState extends State<HomeTab> {
       });
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showSnackbar(e.message, color: AppColors.danger);
+      showErrorSnackbar(context, e.message);
     }
   }
 

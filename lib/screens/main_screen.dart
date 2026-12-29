@@ -28,6 +28,7 @@ import '../widgets/read_only_banner.dart';
 import '../widgets/staff_log_dialog.dart';
 import '../widgets/open_session_dialog.dart';
 import '../widgets/attendance_entry_flow.dart';
+import '../widgets/error_snackbar.dart';
 import '../screens/camera_checkin_screen.dart'; // ← halaman kamera
 import '../models/models.dart';
 import 'login_screen.dart';
@@ -838,7 +839,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       actionType: actionType,
       hooks: AttendanceEntryHooks.live(_attendance),
       onMessage: (msg, {bool error = false}) =>
-          error ? _showInfoSnackbar(msg) : _showSuccessSnackbar(msg),
+          error ? showErrorSnackbar(context, msg) : _showSuccessSnackbar(msg),
     );
     if (!mounted || entry == null) return;
     final result = entry.camera;
@@ -881,7 +882,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
       }
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showInfoSnackbar(e.message);
+      showErrorSnackbar(context, e.message);
     }
   }
 
@@ -940,7 +941,7 @@ class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
           'Selamat bekerja kembali! Total istirahat ${_attendance.breakMinutes} menit 💪');
     } on ApiException catch (e) {
       if (!mounted) return;
-      _showInfoSnackbar(e.message);
+      showErrorSnackbar(context, e.message);
     }
   }
 
