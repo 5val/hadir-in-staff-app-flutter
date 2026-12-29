@@ -866,7 +866,9 @@ class AttendanceProvider extends ChangeNotifier {
           liveness: liveness,
         );
       } on ApiException catch (e) {
-        return _queueOrThrow(e,
+        // `await` is required: without it `finally` deletes the selfie while the
+        // offline queue is still copying it, so no offline attendance is saved.
+        return await _queueOrThrow(e,
             jenis: QueuedEvent.jenisMasuk,
             idKejadian: idKey,
             fotoPath: fotoPath,
@@ -908,7 +910,9 @@ class AttendanceProvider extends ChangeNotifier {
           liveness: liveness,
         );
       } on ApiException catch (e) {
-        return _queueOrThrow(e,
+        // `await` is required: without it `finally` deletes the selfie while the
+        // offline queue is still copying it, so no offline attendance is saved.
+        return await _queueOrThrow(e,
             jenis: QueuedEvent.jenisPulang,
             idKejadian: idKey,
             fotoPath: fotoPath,
